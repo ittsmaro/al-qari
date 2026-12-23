@@ -18,6 +18,10 @@ BOOKS = os.path.join(ROOT, "test-books")
 SHOTS = os.path.join(os.getcwd(), "shots")
 LOGS = os.path.join(os.getcwd(), "logs")
 
+# The app can read its own external folder without any permission, which is what makes a
+# plain file:// intent work here the same way a file manager's would.
+DEV_DIR = "/sdcard/Android/data/maro.thereader/files/in"
+
 BOOKS_ON_DEVICE = [
     ("ar-story.epub", "application/epub+zip"),
     ("en-story.epub", "application/epub+zip"),
@@ -178,8 +182,9 @@ def main():
         return 1
     record("install", True)
 
+    adb("shell mkdir -p " + DEV_DIR, check=False)
     for name, _ in BOOKS_ON_DEVICE:
-        adb("push %s /sdcard/Download/%s" % (os.path.join(BOOKS, name), name), check=False)
+        adb("push %s %s/%s" % (os.path.join(BOOKS, name), DEV_DIR, name), check=False)
     record("push-books", True, "%d files" % len(BOOKS_ON_DEVICE))
 
     adb("logcat -c")
@@ -193,16 +198,25 @@ def main():
     # ---- import every format through the file intent, as a file manager would ----
     for name, mime in BOOKS_ON_DEVICE:
         title = name.rsplit(".", 1)[0]
-        adb("shell am start -a android.intent.action.VIEW -d file:///sdcard/Download/%s -t %s -n %s/.LibraryActivity"
-            % (name, mime, PKG))
+        adb("shell am start -a android.intent.action.VIEW -d file://%s/%s -t %s -n %s/.LibraryActivity"
+            % (DEV_DIR, name, mime, PKG))
         time.sleep(4)
         where = front()
         here = PKG in where
         found = find(contains=title) is not None
         shot("02-import-" + title)
         crash = crash_so_far("import-" + title)
-        record("import-" + name, here and found and not crash,
-               "" if here and found and not crash else ((crash or "") + " " + where.strip()[:120]))
+        note = ""
+        if not (here and found and not crash):
+            texts = []
+            root = dump()
+            if root is not None:
+                for n in root.iter("node"):
+                    t = (n.get("text") or "").strip()
+                    if t:
+                        texts.append(t)
+            note = ((crash or "") + " texts=" + " | ".join(texts[:6]))[:220]
+        record("import-" + name, here and found and not crash, note)
         adb("shell input keyevent KEYCODE_BACK")
         time.sleep(1)
 
