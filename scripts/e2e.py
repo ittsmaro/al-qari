@@ -182,11 +182,19 @@ def main():
         return 1
     record("install", True)
 
+    # The emulator image allows adb root, which is how the files get into the app's own
+    # external folder: the app reads that folder without asking for any permission.
+    adb("root", check=False)
+    time.sleep(3)
+    adb("wait-for-device", check=False)
     adb("shell mkdir -p " + DEV_DIR, check=False)
-    print("device folder:", adb("shell ls -l " + DEV_DIR).stdout.strip()[:300])
     for name, _ in BOOKS_ON_DEVICE:
         adb("push %s %s/%s" % (os.path.join(BOOKS, name), DEV_DIR, name), check=False)
-    record("push-books", True, "%d files" % len(BOOKS_ON_DEVICE))
+    adb("shell chmod 644 %s/*" % DEV_DIR, check=False)
+    listing = adb("shell ls -l " + DEV_DIR).stdout
+    print("device folder:\n" + listing[:800])
+    have = all(name in listing for name, _ in BOOKS_ON_DEVICE)
+    record("push-books", have, "%d files on the device" % listing.count("\n"))
 
     adb("logcat -c")
     adb("shell am force-stop " + PKG)
