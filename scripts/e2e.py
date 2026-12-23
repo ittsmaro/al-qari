@@ -70,13 +70,20 @@ def in_front():
     return PKG in front()
 
 
-def dump():
-    adb("shell uiautomator dump /sdcard/ui.xml")
-    adb("pull /sdcard/ui.xml /tmp/ui.xml")
-    try:
-        return ET.parse("/tmp/ui.xml").getroot()
-    except Exception:
-        return None
+def dump(tries=3):
+    """The hierarchy, retried: the picker animates and a dump taken mid-move comes back empty."""
+    for _ in range(tries):
+        out = adb("shell uiautomator dump /sdcard/ui.xml").stdout or ""
+        if "dumped to" in out or "UI hierchary" in out:
+            adb("pull /sdcard/ui.xml /tmp/ui.xml")
+            try:
+                root = ET.parse("/tmp/ui.xml").getroot()
+                if any(True for _ in root.iter("node")):
+                    return root
+            except Exception:
+                pass
+        time.sleep(1)
+    return None
 
 
 def centre(node):
@@ -153,8 +160,16 @@ def pick_file(name):
         if tap_text("Downloads") or tap_text("التنزيلات"):
             time.sleep(2)
     for _ in range(4):
-        at = find(text=name)
+        at = find(text=name) or find(contains=name)
         if at is None:
+            texts = []
+            root = dump()
+            if root is not None:
+                for n in root.iter("node"):
+                    t = (n.get("text") or "").strip()
+                    if t:
+                        texts.append(t)
+            print("   picker texts:", " | ".join(texts[:12])[:300])
             return False
         tap(*at)
         for _ in range(10):
