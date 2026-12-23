@@ -27,10 +27,10 @@ public class Fb2 {
 
     public static TextBook read(Context c, File f, int targetWidth) throws Exception {
         long size = f.length();
-        if (size <= 0) throw new Exception("الملف فارغ.");
-        if (size > MAX_FILE) throw new Exception("الملف أكبر من 24 ميغابايت.");
+        if (size <= 0) throw new Exception(L.t("الملف فارغ."));
+        if (size > MAX_FILE) throw new Exception(L.t("الملف أكبر من 24 ميغابايت."));
         String xml = Text.decode(TextBook.readAll(f, MAX_FILE));
-        if (xml.indexOf("FictionBook") < 0) throw new Exception("الملف ليس كتاب FB2 صالحًا.");
+        if (xml.indexOf("FictionBook") < 0) throw new Exception(L.t("الملف ليس كتاب FB2 صالحًا."));
 
         Map<String, String> binaries = new HashMap<String, String>();
         Map<String, String> types = new HashMap<String, String>();
@@ -132,7 +132,7 @@ public class Fb2 {
             }
             e = p.next();
         }
-        if (html.length() == 0) throw new Exception("لا يحتوي الكتاب على نص يمكن قراءته.");
+        if (html.length() == 0) throw new Exception(L.t("لا يحتوي الكتاب على نص يمكن قراءته."));
 
         Fb2Images getter = new Fb2Images(c, binaries, types, targetWidth, 1200);
         CharSequence text = Epub.convert(html.toString(), getter);
@@ -141,7 +141,7 @@ public class Fb2 {
         b.author = author.trim().replaceAll("\\s+", " ");
         b.lang = lang.trim();
         TextBook.addChapter(b, "", "", text);
-        if (b.chapters.isEmpty()) throw new Exception("لا يحتوي الكتاب على نص يمكن قراءته.");
+        if (b.chapters.isEmpty()) throw new Exception(L.t("لا يحتوي الكتاب على نص يمكن قراءته."));
         b.rtl = b.lang.length() > 0 ? Text.rtlLang(b.lang) : Text.looksRtl(b.chapters.get(0).text);
         return b;
     }

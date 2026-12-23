@@ -53,11 +53,11 @@ public class IndexFile {
             }
             root = new JSONObject(raw);
         } catch (Throwable t) {
-            throw new Bad("الملف ليس JSON صالحًا.");
+            throw new Bad(L.t("الملف ليس JSON صالحًا."));
         }
         String format = root.optString("format", "");
         if (!FORMAT.equals(format)) {
-            throw new Bad("صيغة الفهرس غير معروفة. المتوقع " + FORMAT + ".");
+            throw new Bad(L.t("صيغة الفهرس غير معروفة. المتوقع ") + FORMAT + ".");
         }
         IndexFile f = new IndexFile();
         JSONObject book = root.optJSONObject("book");
@@ -69,7 +69,7 @@ public class IndexFile {
             f.size = book.optLong("size", 0L);
         }
         JSONArray arr = root.optJSONArray("entries");
-        if (arr == null) throw new Bad("لا يوجد في الملف قائمة عناوين (entries).");
+        if (arr == null) throw new Bad(L.t("لا يوجد في الملف قائمة عناوين (entries)."));
         for (int i = 0; i < arr.length(); i++) {
             JSONObject o = arr.optJSONObject(i);
             if (o == null) continue;
@@ -80,7 +80,7 @@ public class IndexFile {
             if (e.title.length() == 0 || e.page <= 0) continue;
             f.entries.add(e);
         }
-        if (f.entries.isEmpty()) throw new Bad("الفهرس لا يحتوي أي عنوان بصفحة صحيحة.");
+        if (f.entries.isEmpty()) throw new Bad(L.t("الفهرس لا يحتوي أي عنوان بصفحة صحيحة."));
         f.build();
         return f;
     }

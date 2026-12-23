@@ -45,12 +45,12 @@ public final class Ui {
 
     public static String paletteName(int p) {
         switch (p) {
-            case P_SAGE: return "أخضر هادئ";
-            case P_SLATE: return "أزرق رمادي";
-            case P_CLAY: return "طيني";
-            case P_VIOLET: return "بنفسجي";
-            case P_STONE: return "حجري";
-            default: return "رملي";
+            case P_SAGE: return L.t("أخضر هادئ");
+            case P_SLATE: return L.t("أزرق رمادي");
+            case P_CLAY: return L.t("طيني");
+            case P_VIOLET: return L.t("بنفسجي");
+            case P_STONE: return L.t("حجري");
+            default: return L.t("رملي");
         }
     }
 
@@ -136,6 +136,15 @@ public final class Ui {
     }
     public static int dp(float v) { return Math.round(v * (density > 0 ? density : 3f)); }
 
+    /** Which way the app itself runs: the reader's language, not the book's. */
+    public static int dir() {
+        return L.en ? View.LAYOUT_DIRECTION_LTR : View.LAYOUT_DIRECTION_RTL;
+    }
+
+    public static int textDir() {
+        return L.en ? View.TEXT_DIRECTION_LTR : View.TEXT_DIRECTION_RTL;
+    }
+
     public static TextView text(Context c, String s, float sp, int color, Typeface tf) {
         TextView t = new TextView(c);
         t.setText(s);
@@ -143,7 +152,7 @@ public final class Ui {
         t.setTextColor(color);
         t.setTypeface(tf);
         t.setIncludeFontPadding(false);
-        t.setTextDirection(View.TEXT_DIRECTION_RTL);
+        t.setTextDirection(textDir());
         return t;
     }
 
@@ -254,7 +263,7 @@ public final class Ui {
     public static android.view.View segmented(Context c, String[] labels, int selected, final Pick cb) {
         final android.widget.LinearLayout row = new android.widget.LinearLayout(c);
         row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        row.setLayoutDirection(dir());
         row.setBackground(round(withAlpha(ink2, dark ? 40 : 26), dp(c, 12), 0, 0));
         row.setPadding(dp(c, 3), dp(c, 3), dp(c, 3), dp(c, 3));
         final TextView[] views = new TextView[labels.length];

@@ -28,6 +28,7 @@ public class BookmarksActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         prefs = Prefs.get(this);
+        L.load(this);
         appliedDark = prefs.isDark(this);
         Ui.init(this, appliedDark, prefs.palette);
         setContentView(build());
@@ -37,6 +38,7 @@ public class BookmarksActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        if (L.en != (prefs.lang == L.EN)) { recreate(); return; }
         if (appliedDark != prefs.isDark(this)) { recreate(); return; }
         fill();
     }
@@ -45,18 +47,18 @@ public class BookmarksActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Ui.surface);
-        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        root.setLayoutDirection(Ui.dir());
 
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        bar.setLayoutDirection(Ui.dir());
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(Ui.dp(10), Ui.dp(10), Ui.dp(16), Ui.dp(6));
         ImageView back = Ui.iconButton(this, R.drawable.ic_back, Ui.ink, 44);
-        back.setScaleX(-1f);
+        back.setScaleX(L.en ? 1f : -1f);
         back.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { goBack(); } });
         bar.addView(back);
-        TextView h = Ui.text(this, "المحفوظ", Ui.T4, Ui.ink, Ui.bold());
+        TextView h = Ui.text(this, L.t("المحفوظ"), Ui.T4, Ui.ink, Ui.bold());
         h.setPadding(Ui.dp(6), 0, 0, 0);
         bar.addView(h, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         countLabel = Ui.text(this, "", Ui.T1, Ui.ink2, Ui.medium());
@@ -69,7 +71,7 @@ public class BookmarksActivity extends Activity {
         sc.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(14), Ui.dp(30));
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
-        list.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        list.setLayoutDirection(Ui.dir());
         sc.addView(list);
         root.addView(sc, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         return root;
@@ -80,7 +82,7 @@ public class BookmarksActivity extends Activity {
         String id = getIntent().getStringExtra("book");
         Book selected = id == null ? null : Library.get(this).byId(id);
         int total = selected == null ? Marks.countAll(this) : Marks.list(this, selected).size();
-        countLabel.setText(total == 0 ? "" : total + " إشارة");
+        countLabel.setText(total == 0 ? "" : total + L.t(" إشارة"));
         if (total == 0) {
             list.addView(emptyState());
             return;
@@ -115,7 +117,7 @@ public class BookmarksActivity extends Activity {
     private View bookHeader(Book b, int count) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        row.setLayoutDirection(Ui.dir());
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(Ui.dp(2), 0, Ui.dp(2), 0);
 
@@ -139,7 +141,7 @@ public class BookmarksActivity extends Activity {
         t.setPaddingRelative(Ui.dp(8), 0, Ui.dp(8), 0);
         row.addView(t, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView c = Ui.text(this, count + " إشارة", Ui.T1, Ui.ink2, Ui.medium());
+        TextView c = Ui.text(this, count + L.t(" إشارة"), Ui.T1, Ui.ink2, Ui.medium());
         row.addView(c);
         return row;
     }
@@ -147,7 +149,7 @@ public class BookmarksActivity extends Activity {
     private View markCard(final Book b, final Marks.Mark m) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        card.setLayoutDirection(Ui.dir());
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding(Ui.dp(14), Ui.dp(13), Ui.dp(10), Ui.dp(13));
         card.setBackground(Ui.ripple(Ui.surface2, Ui.dp(16), Ui.withAlpha(Ui.primary, 26), 0, 0));
@@ -164,7 +166,7 @@ public class BookmarksActivity extends Activity {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(Ui.dp(12), 0, Ui.dp(8), 0);
-        TextView title = Ui.text(this, m.title.isEmpty() ? "صفحة " + m.page : m.title,
+        TextView title = Ui.text(this, m.title.isEmpty() ? L.t("صفحة ") + m.page : m.title,
                 Ui.T2, Ui.ink, Ui.medium());
         title.setMaxLines(2);
         col.addView(title);
@@ -204,11 +206,11 @@ public class BookmarksActivity extends Activity {
         ic.setImageResource(R.drawable.ic_bookmark_line);
         ic.setColorFilter(Ui.withAlpha(Ui.ink2, 120));
         box.addView(ic, new LinearLayout.LayoutParams(Ui.dp(40), Ui.dp(40)));
-        TextView t = Ui.text(this, "لا إشارات بعد", Ui.T3, Ui.ink, Ui.semibold());
+        TextView t = Ui.text(this, L.t("لا إشارات بعد"), Ui.T3, Ui.ink, Ui.semibold());
         t.setGravity(Gravity.CENTER);
         t.setPadding(0, Ui.dp(14), 0, 0);
         box.addView(t);
-        TextView s = Ui.text(this, "من القارئ، اضغط أيقونة الإشارة أسفل الشاشة لتحفظ صفحتك.",
+        TextView s = Ui.text(this, L.t("من القارئ، اضغط أيقونة الإشارة أسفل الشاشة لتحفظ صفحتك."),
                 Ui.T2, Ui.ink2, Ui.regular());
         s.setGravity(Gravity.CENTER);
         s.setPadding(0, Ui.dp(8), 0, 0);

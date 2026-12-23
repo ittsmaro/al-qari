@@ -217,7 +217,7 @@ public class RenderService extends Service {
                         runJob(j);
                     } catch (Throwable t) {
                         Log.e(TAG, "job " + j.type + " page " + j.page, t);
-                        if (j.type == JobType.OPEN) sendError("تعذّر فتح الكتاب: " + t.getClass().getSimpleName());
+                        if (j.type == JobType.OPEN) sendError(L.t("تعذّر فتح الكتاب: ") + t.getClass().getSimpleName());
                     }
                 }
             }
@@ -246,13 +246,13 @@ public class RenderService extends Service {
         docW = 438f; docH = 643f;
         long t0 = System.nanoTime();
         try {
-            if (fd == null) { sendError("لم يصل ملف الكتاب"); return; }
+            if (fd == null) { sendError(L.t("لم يصل ملف الكتاب")); return; }
             pfd = fd;
             renderer = new PdfRenderer(pfd);
             pageCount = renderer.getPageCount();
         } catch (Throwable t) {
             Log.e(TAG, "open failed", t);
-            sendError("تعذّر فتح الكتاب: " + t.getClass().getSimpleName());
+            sendError(L.t("تعذّر فتح الكتاب: ") + t.getClass().getSimpleName());
             return;
         }
         Log.i(TAG, "OPEN pageCount=" + pageCount + " ms=" + ms(t0) + " pid=" + android.os.Process.myPid());

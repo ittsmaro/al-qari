@@ -29,18 +29,18 @@ public class SearchPanel {
 
         LinearLayout head = new LinearLayout(a);
         head.setOrientation(LinearLayout.VERTICAL);
-        head.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        head.setLayoutDirection(Ui.dir());
         head.setPadding(Ui.dp(a, 20), Ui.dp(a, 18), Ui.dp(a, 20), Ui.dp(a, 8));
-        head.addView(Ui.text(a, "البحث في الكتاب", Ui.T3, Ui.ink, Ui.bold()));
+        head.addView(Ui.text(a, L.t("البحث في الكتاب"), Ui.T3, Ui.ink, Ui.bold()));
 
         final EditText in = new EditText(a);
-        in.setHint("اكتب كلمة أو جملة");
+        in.setHint(L.t("اكتب كلمة أو جملة"));
         in.setSingleLine(true);
         in.setTypeface(Ui.regular());
         in.setTextSize(Ui.T2);
         in.setTextColor(Ui.ink);
         in.setHintTextColor(Ui.withAlpha(Ui.ink2, 150));
-        in.setTextDirection(View.TEXT_DIRECTION_RTL);
+        in.setTextDirection(Ui.textDir());
         in.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
         in.setBackground(Ui.round(Ui.surface3, Ui.dp(a, 12),
                 Ui.withAlpha(Ui.outline, 200), Math.max(1, Ui.dp(a, 1))));
@@ -59,7 +59,7 @@ public class SearchPanel {
         sc.setClipToPadding(false);
         final LinearLayout list = new LinearLayout(a);
         list.setOrientation(LinearLayout.VERTICAL);
-        list.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        list.setLayoutDirection(Ui.dir());
         list.setPadding(0, 0, 0, Ui.dp(a, 24));
         sc.addView(list, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT));
@@ -90,7 +90,7 @@ public class SearchPanel {
             list.removeAllViews();
             return;
         }
-        status.setText("جارٍ البحث…");
+        status.setText(L.t("جارٍ البحث…"));
         list.removeAllViews();
         new Thread(new Runnable() {
             public void run() {
@@ -99,7 +99,7 @@ public class SearchPanel {
                     hits = session.search(q);
                 } catch (Throwable t) {
                     ui.post(new Runnable() {
-                        public void run() { status.setText("تعذّر البحث في هذا الكتاب."); }
+                        public void run() { status.setText(L.t("تعذّر البحث في هذا الكتاب.")); }
                     });
                     return;
                 }
@@ -107,8 +107,8 @@ public class SearchPanel {
                     public void run() {
                         if (a.isDestroyed()) return;
                         status.setText(hits.isEmpty()
-                                ? "لا نتائج لـ«" + q + "»"
-                                : hits.size() + " نتيجة");
+                                ? L.t("لا نتائج لـ«") + q + "»"
+                                : hits.size() + L.t(" نتيجة"));
                         for (final TextSession.Hit h : hits) list.addView(row(a, session, h, q, pick));
                     }
                 });
@@ -120,12 +120,12 @@ public class SearchPanel {
                             String q, final OnHit pick) {
         LinearLayout card = new LinearLayout(a);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        card.setLayoutDirection(Ui.dir());
         card.setPadding(Ui.dp(a, 18), Ui.dp(a, 12), Ui.dp(a, 18), Ui.dp(a, 12));
         card.setBackground(Ui.ripple(0x00000000, Ui.dp(a, 12), Ui.withAlpha(Ui.primary, 24), 0, 0));
 
         String chapter = session.book == null ? "" : session.book.chapterName(h.chapter);
-        TextView where = Ui.text(a, chapter.length() > 0 ? chapter : "مقطع " + (h.chapter + 1),
+        TextView where = Ui.text(a, chapter.length() > 0 ? chapter : L.t("مقطع ") + (h.chapter + 1),
                 Ui.T1, Ui.primary, Ui.semibold());
         card.addView(where);
 

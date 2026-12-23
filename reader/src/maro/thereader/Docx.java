@@ -24,7 +24,7 @@ public class Docx {
         try {
             zip = new ZipFile(f);
             byte[] doc = Epub.entry(zip, "word/document.xml", MAX_XML);
-            if (doc == null) throw new Exception("الملف ليس مستند Word صالحًا.");
+            if (doc == null) throw new Exception(L.t("الملف ليس مستند Word صالحًا."));
             String title = "", author = "", lang = "";
             byte[] core = Epub.entry(zip, "docProps/core.xml", 512 * 1024);
             if (core != null) {
@@ -43,14 +43,14 @@ public class Docx {
                 } catch (Throwable ignored) {}
             }
             String html = toHtml(Text.decode(doc));
-            if (html.trim().length() == 0) throw new Exception("لا يحتوي المستند على نص يمكن قراءته.");
+            if (html.trim().length() == 0) throw new Exception(L.t("لا يحتوي المستند على نص يمكن قراءته."));
             CharSequence text = Epub.html(c, html, null, "", targetWidth, 1200);
             TextBook b = new TextBook();
             b.title = title;
             b.author = author;
             b.lang = lang;
             TextBook.addChapter(b, "", "", text);
-            if (b.chapters.isEmpty()) throw new Exception("لا يحتوي المستند على نص يمكن قراءته.");
+            if (b.chapters.isEmpty()) throw new Exception(L.t("لا يحتوي المستند على نص يمكن قراءته."));
             b.rtl = lang.length() > 0 ? Text.rtlLang(lang) : Text.looksRtl(b.chapters.get(0).text);
             return b;
         } finally {

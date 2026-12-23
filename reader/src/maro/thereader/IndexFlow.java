@@ -29,7 +29,7 @@ public class IndexFlow {
             a.startActivityForResult(i, REQ);
         } catch (Throwable t) {
             Snack.show((ViewGroup) a.findViewById(android.R.id.content),
-                    "لا يوجد تطبيق لاختيار الملفات", null, null, 40);
+                    L.t("لا يوجد تطبيق لاختيار الملفات"), null, null, 40);
         }
     }
 
@@ -37,7 +37,7 @@ public class IndexFlow {
     public static void accept(final Activity a, final Book book, Uri uri, final Runnable onDone) {
         final Import.Check c = Import.check(a, uri);
         if (c.error != null) {
-            say(a, "لم يُضف الفهرس", c.error, null, null);
+            say(a, L.t("لم يُضف الفهرس"), c.error, null, null);
             return;
         }
         final boolean hash = book.id.equalsIgnoreCase(c.file.sha256);
@@ -47,21 +47,21 @@ public class IndexFlow {
                 if (Import.attach(a, book, c)) {
                     if (onDone != null) onDone.run();
                 } else {
-                    say(a, "لم يُضف الفهرس", "تعذّر حفظ الفهرس. لم يتغيّر الفهرس السابق.", null, null);
+                    say(a, L.t("لم يُضف الفهرس"), L.t("تعذّر حفظ الفهرس. لم يتغيّر الفهرس السابق."), null, null);
                 }
             }
         };
         if (hash && size) { attach.run(); return; }
         String cause;
         if (hash) {
-            cause = "البصمة تطابق الكتاب، لكن حجمه لا يطابق الحجم في ملف الفهرس.";
+            cause = L.t("البصمة تطابق الكتاب، لكن حجمه لا يطابق الحجم في ملف الفهرس.");
         } else if (c.hashMatch != null) {
-            cause = "بصمة الفهرس تخص «" + c.hashMatch.title + "»، وليس «" + book.title + "».";
+            cause = L.t("بصمة الفهرس تخص «") + c.hashMatch.title + L.t("»، وليس «") + book.title + "».";
         } else {
-            cause = "بصمة الفهرس لا تطابق أي كتاب في مكتبتك.";
+            cause = L.t("بصمة الفهرس لا تطابق أي كتاب في مكتبتك.");
         }
-        say(a, "هذا الفهرس لا يطابق الكتاب",
-                cause + " قد تشير عناوينه إلى صفحات غير صحيحة.", "أضفه على أي حال", attach);
+        say(a, L.t("هذا الفهرس لا يطابق الكتاب"),
+                cause + L.t(" قد تشير عناوينه إلى صفحات غير صحيحة."), L.t("أضفه على أي حال"), attach);
     }
 
     private static void say(Activity a, String title, String body, String action, final Runnable then) {
@@ -69,7 +69,7 @@ public class IndexFlow {
         d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setLayoutDirection(Ui.dir());
         box.setPadding(Ui.dp(22), Ui.dp(20), Ui.dp(22), Ui.dp(14));
         box.setBackground(Ui.round(Ui.surface2, Ui.dp(20), 0, 0));
         box.addView(Ui.text(a, title, Ui.T3, Ui.ink, Ui.semibold()));
@@ -79,9 +79,9 @@ public class IndexFlow {
 
         LinearLayout actions = new LinearLayout(a);
         actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        actions.setLayoutDirection(Ui.dir());
         actions.setGravity(Gravity.CENTER_VERTICAL);
-        TextView cancel = Ui.text(a, action == null ? "حسنًا" : "إلغاء", Ui.T2, Ui.ink2, Ui.medium());
+        TextView cancel = Ui.text(a, action == null ? L.t("حسنًا") : L.t("إلغاء"), Ui.T2, Ui.ink2, Ui.medium());
         cancel.setPadding(Ui.dp(16), Ui.dp(10), Ui.dp(16), Ui.dp(10));
         cancel.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { d.dismiss(); } });
         actions.addView(cancel);

@@ -27,7 +27,7 @@ public class Snack {
         }
         LinearLayout row = new LinearLayout(c);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        row.setLayoutDirection(Ui.dir());
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(Ui.dp(c, 18), Ui.dp(c, 13), Ui.dp(c, 18), Ui.dp(c, 13));
         row.setBackground(Ui.round(Ui.dark ? 0xFF2B3129 : 0xFF26231D, Ui.dp(c, 14), 0, 0));

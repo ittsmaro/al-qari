@@ -41,14 +41,14 @@ public class TocPanel {
 
         LinearLayout head = new LinearLayout(a);
         head.setOrientation(LinearLayout.HORIZONTAL);
-        head.setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        head.setLayoutDirection(Ui.dir());
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(Ui.dp(a, 20), Ui.dp(a, 18), Ui.dp(a, 12), Ui.dp(a, 10));
 
         LinearLayout titles = new LinearLayout(a);
         titles.setOrientation(LinearLayout.VERTICAL);
-        titles.setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-        TextView t = Ui.text(a, "الفهرس", Ui.T3, Ui.ink, Ui.bold());
+        titles.setLayoutDirection(Ui.dir());
+        TextView t = Ui.text(a, L.t("الفهرس"), Ui.T3, Ui.ink, Ui.bold());
         titles.addView(t);
         TextView sub = Ui.text(a, bookTitle, Ui.T1, Ui.ink2, Ui.regular());
         sub.setMaxLines(1);

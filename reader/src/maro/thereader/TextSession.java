@@ -81,11 +81,11 @@ public class TextSession {
         io.execute(new Runnable() {
             public void run() {
                 try {
-                    post(g, "جارٍ فتح الكتاب…");
+                    post(g, L.t("جارٍ فتح الكتاب…"));
                     TextBook b = TextBook.open(ctx, file, meta.format, Math.max(240, width > 0 ? width : 720));
                     if (closed || g != gen) return;
                     book = b;
-                    post(g, "جارٍ ترتيب الصفحات…");
+                    post(g, L.t("جارٍ ترتيب الصفحات…"));
                     Paginator p = Paginator.run(book, pagePaint(), width > 0 ? width : 720,
                             height > 0 ? height : 1200, spacing(), sizeSp(), margin());
                     if (closed || g != gen) return;
@@ -170,10 +170,10 @@ public class TextSession {
 
     private String messageFor(Throwable t) {
         String m = t == null ? "" : t.getMessage();
-        if (m != null && m.startsWith("ال") ) return m;
+        if (m != null && m.startsWith(L.t("ال")) ) return m;
         if (m != null && m.length() > 0 && m.length() < 120 && !m.contains("Exception")
                 && !m.contains("java.") && !m.contains(":")) return m;
-        return "تعذّر فتح الكتاب. قد يكون الملف تالفًا أو غير مدعوم.";
+        return L.t("تعذّر فتح الكتاب. قد يكون الملف تالفًا أو غير مدعوم.");
     }
 
     /** Fills each table-of-contents entry with the page it opens on. Runs on the worker, so

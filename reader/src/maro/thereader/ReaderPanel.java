@@ -30,18 +30,18 @@ public class ReaderPanel {
         sc.setClipToPadding(false);
         LinearLayout inner = new LinearLayout(a);
         inner.setOrientation(LinearLayout.VERTICAL);
-        inner.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        inner.setLayoutDirection(Ui.dir());
         inner.setPadding(Ui.dp(a, 20), 0, Ui.dp(a, 20), Ui.dp(a, 20));
         sc.addView(inner, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT));
         box.addView(sc, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        inner.addView(Ui.text(a, "القراءة", Ui.T3, Ui.ink, Ui.bold()));
+        inner.addView(Ui.text(a, L.t("القراءة"), Ui.T3, Ui.ink, Ui.bold()));
 
         // paper
-        inner.addView(section(a, "وضع القراءة"));
-        inner.addView(Ui.segmented(a, new String[]{"فاتح", "سيبيا", "ليلي"}, prefs.paper,
+        inner.addView(section(a, L.t("وضع القراءة")));
+        inner.addView(Ui.segmented(a, new String[]{L.t("فاتح"), L.t("سيبيا"), L.t("ليلي")}, prefs.paper,
                 new Ui.Pick() {
                     public void onPick(int i) {
                         prefs.paper = i;
@@ -51,11 +51,11 @@ public class ReaderPanel {
                 }));
 
         if (textBook) {
-            inner.addView(section(a, "حجم الخط"));
+            inner.addView(section(a, L.t("حجم الخط")));
             inner.addView(sizeRow(a, prefs, cb));
 
-            inner.addView(section(a, "الهوامش"));
-            final TextView mv = Ui.text(a, prefs.margin + " نقطة", Ui.T1, Ui.ink2, Ui.medium());
+            inner.addView(section(a, L.t("الهوامش")));
+            final TextView mv = Ui.text(a, prefs.margin + L.t(" نقطة"), Ui.T1, Ui.ink2, Ui.medium());
             mv.setTextDirection(View.TEXT_DIRECTION_LTR);
             mv.setPadding(0, 0, 0, Ui.dp(a, 2));
             inner.addView(mv);
@@ -66,7 +66,7 @@ public class ReaderPanel {
                 public void onScrubStart() {}
                 public void onScrub(int page, boolean committed) {
                     int dp = 12 + Math.max(0, Math.min(32, page));
-                    mv.setText(dp + " نقطة");
+                    mv.setText(dp + L.t(" نقطة"));
                     prefs.margin = dp;
                     if (committed) {
                         prefs.save(a);
@@ -79,9 +79,9 @@ public class ReaderPanel {
         }
 
         // brightness
-        inner.addView(section(a, "سطوع الشاشة"));
-        final TextView bv = Ui.text(a, prefs.brightness <= 0.01f ? "تلقائي"
-                : Math.round(prefs.brightness * 100) + "٪", Ui.T1, Ui.ink2, Ui.medium());
+        inner.addView(section(a, L.t("سطوع الشاشة")));
+        final TextView bv = Ui.text(a, prefs.brightness <= 0.01f ? L.t("تلقائي")
+                : Math.round(prefs.brightness * 100) + L.t("٪"), Ui.T1, Ui.ink2, Ui.medium());
         bv.setTextDirection(View.TEXT_DIRECTION_LTR);
         inner.addView(bv);
         final Scrubber bs = new Scrubber(a);
@@ -92,7 +92,7 @@ public class ReaderPanel {
             public void onScrubStart() {}
             public void onScrub(int page, boolean committed) {
                 if (page <= 0) {
-                    bv.setText("تلقائي");
+                    bv.setText(L.t("تلقائي"));
                     prefs.brightness = 0f;
                     if (committed) {
                         prefs.save(a);
@@ -101,7 +101,7 @@ public class ReaderPanel {
                     return;
                 }
                 float v = 0.05f + (page / 95f) * 0.95f;
-                bv.setText(Math.round(v * 100) + "٪");
+                bv.setText(Math.round(v * 100) + L.t("٪"));
                 prefs.brightness = v;
                 if (committed) {
                     prefs.save(a);
@@ -113,15 +113,15 @@ public class ReaderPanel {
                 LinearLayout.LayoutParams.WRAP_CONTENT));
 
         // which way the book runs
-        inner.addView(section(a, "اتجاه الكتاب"));
-        inner.addView(Ui.segmented(a, new String[]{"عربي (من اليمين)", "إنجليزي (من الشمال)"},
+        inner.addView(section(a, L.t("اتجاه الكتاب")));
+        inner.addView(Ui.segmented(a, new String[]{L.t("عربي (من اليمين)"), L.t("إنجليزي (من الشمال)")},
                 rtl ? 0 : 1, new Ui.Pick() {
                     public void onPick(int i) { if (cb != null) cb.onDirection(i + 1); }
                 }));
 
         // swipe
-        inner.addView(section(a, "اتجاه السحب"));
-        inner.addView(Ui.segmented(a, new String[]{"أفقي", "رأسي"}, prefs.swipe, new Ui.Pick() {
+        inner.addView(section(a, L.t("اتجاه السحب")));
+        inner.addView(Ui.segmented(a, new String[]{L.t("أفقي"), L.t("رأسي")}, prefs.swipe, new Ui.Pick() {
             public void onPick(int i) {
                 prefs.swipe = i;
                 prefs.save(a);
@@ -143,7 +143,7 @@ public class ReaderPanel {
     private static View sizeRow(final Activity a, final Prefs prefs, final OnChange cb) {
         LinearLayout row = new LinearLayout(a);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        row.setLayoutDirection(Ui.dir());
         row.setGravity(Gravity.CENTER_VERTICAL);
 
         final TextView value = Ui.text(a, String.valueOf(Math.round(prefs.textSize)), Ui.T2, Ui.ink,

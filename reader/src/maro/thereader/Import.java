@@ -91,7 +91,7 @@ public class Import {
                     final File copy = staged;
                     UI.post(new Runnable() { public void run() {
                         copy.delete();
-                        done.fail("تعذّر قراءة هذا الملف. قد يكون تالفًا أو ليس كتاب EPUB صالحًا.");
+                        done.fail(L.t("تعذّر قراءة هذا الملف. قد يكون تالفًا أو ليس كتاب EPUB صالحًا."));
                     }});
                     return;
                 }
@@ -100,7 +100,7 @@ public class Import {
                     if (meta.author != null) b.author = meta.author.trim();
                     if (meta.lang != null) b.lang = meta.lang.trim();
                 }
-                if (b.title.trim().length() == 0) b.title = "كتاب";
+                if (b.title.trim().length() == 0) b.title = L.t("كتاب");
 
                 Bitmap cover = meta == null ? null : meta.cover;
                 if (cover == null) cover = Cover.generate(b.title, b.author, 600, 850);
@@ -112,7 +112,7 @@ public class Import {
                     final File copy = staged;
                     UI.post(new Runnable() { public void run() {
                         copy.delete();
-                        done.fail("تعذّر حفظ الكتاب في المكتبة.");
+                        done.fail(L.t("تعذّر حفظ الكتاب في المكتبة."));
                     }});
                     return;
                 }
@@ -120,7 +120,7 @@ public class Import {
                 UI.post(new Runnable() { public void run() { done.ok(b); }});
             } catch (Throwable e) {
                 if (staged != null) staged.delete();
-                UI.post(new Runnable() { public void run() { done.fail("تعذّر نسخ الملف إلى المكتبة."); }});
+                UI.post(new Runnable() { public void run() { done.fail(L.t("تعذّر نسخ الملف إلى المكتبة.")); }});
             }
         }});
     }
@@ -150,6 +150,9 @@ public class Import {
         if ("html".equals(ext) || "htm".equals(ext) || "xhtml".equals(ext)) return Book.HTML;
         if ("docx".equals(ext)) return Book.DOCX;
         if ("fb2".equals(ext)) return Book.FB2;
+        if ("mobi".equals(ext) || "prc".equals(ext)) return Book.MOBI;
+        if ("azw3".equals(ext)) return Book.AZW3;
+        if ("azw".equals(ext)) return Book.MOBI;
         if ("pdf".equals(ext)) return Book.PDF;
         byte[] head = new byte[512];
         FileInputStream in = null;
@@ -163,6 +166,10 @@ public class Import {
         }
         if (n >= 4 && head[0] == '%' && head[1] == 'P' && head[2] == 'D' && head[3] == 'F') return Book.PDF;
         if (n >= 2 && head[0] == 'P' && head[1] == 'K') return Book.EPUB;
+        if (n >= 68 && head[60] == 'B' && head[61] == 'O' && head[62] == 'O' && head[63] == 'K'
+                && head[64] == 'M' && head[65] == 'O' && head[66] == 'B' && head[67] == 'I') {
+            return "azw3".equals(ext) ? Book.AZW3 : Book.MOBI;
+        }
         String text = Text.decode(head);
         if (text.indexOf("FictionBook") >= 0) return Book.FB2;
         if (text.indexOf('<') >= 0) return Book.HTML;
@@ -178,7 +185,7 @@ public class Import {
         boolean settled;
         final Runnable timeout = new Runnable() { public void run() {
             if (book.pages > 0) finish(null);
-            else fail("انتهت مهلة قراءة الملف.");
+            else fail(L.t("انتهت مهلة قراءة الملف."));
         }};
 
         Probe(Context c, File copy, Book b, Done done) {
@@ -191,15 +198,15 @@ public class Import {
                 client.setDocument(ParcelFileDescriptor.open(copy, ParcelFileDescriptor.MODE_READ_ONLY));
                 UI.postDelayed(timeout, 20000);
                 client.connect();
-            } catch (Exception e) { fail("تعذّر قراءة الملف."); }
+            } catch (Exception e) { fail(L.t("تعذّر قراءة الملف.")); }
         }
 
         public void onReady(int count) {
-            if (count <= 0) { fail("لا يحتوي الملف على صفحات للقراءة."); return; }
+            if (count <= 0) { fail(L.t("لا يحتوي الملف على صفحات للقراءة.")); return; }
             book.pages = count;
             client.requestThumb(0, 0, 600, 0);
         }
-        public void onError(String message) { fail("تعذّر فتح ملف PDF. قد يكون تالفًا أو محميًا بكلمة مرور."); }
+        public void onError(String message) { fail(L.t("تعذّر فتح ملف PDF. قد يكون تالفًا أو محميًا بكلمة مرور.")); }
         public void onSize(int page, float w, float h) {}
         public void onTile(int g, int p, int b, int col, int row, Bitmap bmp) { bmp.recycle(); }
         public void onThumb(int g, int p, Bitmap bmp) { finish(bmp); }
@@ -219,7 +226,7 @@ public class Import {
                 copy.delete(); if (bmp != null) bmp.recycle(); done.ok(existing); return;
             }
             if (!copy.renameTo(lib.file(book))) {
-                copy.delete(); if (bmp != null) bmp.recycle(); done.fail("تعذّر حفظ الكتاب في المكتبة."); return;
+                copy.delete(); if (bmp != null) bmp.recycle(); done.fail(L.t("تعذّر حفظ الكتاب في المكتبة.")); return;
             }
             if (bmp != null) {
                 try (FileOutputStream out = new FileOutputStream(lib.cover(book))) {
@@ -269,7 +276,7 @@ public class Import {
             }
         } catch (Throwable ignored) {}
         if (name == null) name = uri.getLastPathSegment();
-        if (name == null) name = "كتاب";
+        if (name == null) name = L.t("كتاب");
         return name;
     }
 
@@ -278,11 +285,11 @@ public class Import {
     }
 
     static String stripExtension(String name) {
-        if (name == null) return "كتاب";
+        if (name == null) return L.t("كتاب");
         int dot = name.lastIndexOf('.');
         if (dot > 0) name = name.substring(0, dot);
         String out = name.trim();
-        return out.length() == 0 ? "كتاب" : out;
+        return out.length() == 0 ? L.t("كتاب") : out;
     }
 
     static String extension(String name) {
@@ -310,7 +317,7 @@ public class Import {
             while ((n = in.read(buf)) > 0) {
                 if (bo.size() + n > 2 * 1024 * 1024) {
                     in.close();
-                    out.error = "ملف الفهرس أكبر من 2 ميغابايت.";
+                    out.error = L.t("ملف الفهرس أكبر من 2 ميغابايت.");
                     return out;
                 }
                 bo.write(buf, 0, n);
@@ -318,7 +325,7 @@ public class Import {
             in.close();
             out.raw = new String(bo.toByteArray(), "UTF-8");
         } catch (Throwable t) {
-            out.error = "تعذّر قراءة الملف.";
+            out.error = L.t("تعذّر قراءة الملف.");
             return out;
         }
         try {

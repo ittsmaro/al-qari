@@ -123,6 +123,7 @@ public class MainActivity extends Activity
         super.onCreate(savedInstanceState);
         tCreate = System.nanoTime();
         prefs = Prefs.get(this);
+        L.load(this);
         appliedDark = prefs.isDark(this);
         appliedPaper = prefs.paper;
         appliedPalette = prefs.palette;
@@ -163,6 +164,7 @@ public class MainActivity extends Activity
     @Override protected void onResume() {
         super.onResume();
         if (book == null) return;
+        if (L.en != (prefs.lang == L.EN)) { recreate(); return; }
         if (appliedDark != prefs.isDark(this) || appliedPalette != prefs.palette) { recreate(); return; }
         Ui.init(this, appliedDark, prefs.palette);
         applyBrightness();
@@ -214,7 +216,7 @@ public class MainActivity extends Activity
         final Uri uri = data.getData();
         if (book == null) return;
         IndexFlow.accept(this, book, uri, new Runnable() {
-            public void run() { Snack.show(root, "أُضيف الفهرس", null, null); }
+            public void run() { Snack.show(root, L.t("أُضيف الفهرس"), null, null); }
         });
     }
 
@@ -238,7 +240,7 @@ public class MainActivity extends Activity
             final android.os.ParcelFileDescriptor pfd = fd;
             ui.post(new Runnable() { public void run() {
                 if (destroyed) { if (pfd != null) try { pfd.close(); } catch (java.io.IOException ignored) {} return; }
-                if (pfd == null) { onError("تعذّر فتح الكتاب"); return; }
+                if (pfd == null) { onError(L.t("تعذّر فتح الكتاب")); return; }
                 client.setMode(appliedPaper);
                 client.setDocument(pfd);
             }});
@@ -249,7 +251,7 @@ public class MainActivity extends Activity
         session = new TextSession(this, book);
         session.setInk(Ui.paperInk(appliedPaper));
         textView.setSession(session);
-        stage("جارٍ فتح الكتاب…");
+        stage(L.t("جارٍ فتح الكتاب…"));
         // the first layout decides how wide a line is, so pagination waits for it
         reflow();
     }
@@ -337,7 +339,7 @@ public class MainActivity extends Activity
 
     private View buildUi() {
         root = new FrameLayout(this);
-        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        root.setLayoutDirection(Ui.dir());
         root.setBackgroundColor(Ui.surface);
 
         if (textBook) {
@@ -389,11 +391,11 @@ public class MainActivity extends Activity
 
     private View buildChrome() {
         FrameLayout layer = new FrameLayout(this);
-        layer.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        layer.setLayoutDirection(Ui.dir());
 
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
-        top.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        top.setLayoutDirection(Ui.dir());
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(Ui.dp(16), Ui.dp(14), Ui.dp(12), Ui.dp(8));
         topTitle = Ui.text(this, book == null ? "" : book.title, Ui.T1, Ui.ink2, Ui.medium());
@@ -402,17 +404,17 @@ public class MainActivity extends Activity
         top.addView(topTitle, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         ImageView idx = Ui.iconButton(this, R.drawable.ic_index, Ui.ink, 44);
-        idx.setContentDescription("الفهرس");
+        idx.setContentDescription(L.t("الفهرس"));
         idx.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { openToc(); }
         });
         ImageView search = Ui.iconButton(this, R.drawable.ic_search, Ui.ink, 44);
-        search.setContentDescription("البحث في الكتاب");
+        search.setContentDescription(L.t("البحث في الكتاب"));
         search.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { openSearch(); }
         });
         ImageView set = Ui.iconButton(this, R.drawable.ic_settings, Ui.ink, 44);
-        set.setContentDescription("الإعدادات");
+        set.setContentDescription(L.t("الإعدادات"));
         set.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 startActivity(new Intent(MainActivity.this, SettingsActivity.class));
@@ -437,7 +439,7 @@ public class MainActivity extends Activity
 
         LinearLayout bottom = new LinearLayout(this);
         bottom.setOrientation(LinearLayout.VERTICAL);
-        bottom.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        bottom.setLayoutDirection(Ui.dir());
         bottom.setPadding(Ui.dp(12), Ui.dp(12), Ui.dp(12), Ui.dp(10));
         bottom.setBackground(Ui.sheet(Ui.withAlpha(Ui.surface2, 250), Ui.dp(18), true));
         bottom.setElevation(Ui.dp(7));
@@ -456,11 +458,11 @@ public class MainActivity extends Activity
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        row.setLayoutDirection(Ui.dir());
         row.setGravity(Gravity.CENTER_VERTICAL);
 
         markBtn = Ui.iconButton(this, R.drawable.ic_bookmark_line, Ui.ink2, 44);
-        markBtn.setContentDescription("إشارة");
+        markBtn.setContentDescription(L.t("إشارة"));
         markBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { toggleMark(); } });
         row.addView(markBtn);
 
@@ -473,17 +475,19 @@ public class MainActivity extends Activity
         row.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
 
         ImageView font = Ui.iconButton(this, R.drawable.ic_font, Ui.ink, 44);
-        font.setContentDescription("إعدادات القراءة");
+        font.setContentDescription(L.t("إعدادات القراءة"));
         font.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { openReader(); }
         });
         row.addView(font);
 
         ImageView prev = Ui.iconButton(this, R.drawable.ic_chevron_right, Ui.ink, 44);
-        prev.setContentDescription("السابق");
+        if (L.en) prev.setScaleX(-1f);
+        prev.setContentDescription(L.t("السابق"));
         prev.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { goTo(current - 1, true); } });
         ImageView next = Ui.iconButton(this, R.drawable.ic_chevron_left, Ui.ink, 44);
-        next.setContentDescription("التالي");
+        if (L.en) next.setScaleX(-1f);
+        next.setContentDescription(L.t("التالي"));
         next.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { goTo(current + 1, true); } });
         row.addView(prev);
         row.addView(next);
@@ -516,12 +520,12 @@ public class MainActivity extends Activity
     private void openToc() {
         if (sheet != null && sheet.open()) { sheet.dismiss(); sheet = null; return; }
         List<TocPanel.Row> rows = new ArrayList<TocPanel.Row>();
-        String emptyTitle = "لا فهرس لهذا الكتاب بعد";
+        String emptyTitle = L.t("لا فهرس لهذا الكتاب بعد");
         String emptyBody;
         String action = null;
         Runnable act = null;
         if (textBook) {
-            emptyBody = "هذا الملف لا يحمل فهرسًا داخليًا. يمكنك التنقل بالسحب أو بشريط التقدم.";
+            emptyBody = L.t("هذا الملف لا يحمل فهرسًا داخليًا. يمكنك التنقل بالسحب أو بشريط التقدم.");
             if (session != null && session.book != null) {
                 for (TextBook.Toc t : session.book.toc) {
                     TocPanel.Row r = new TocPanel.Row();
@@ -532,9 +536,9 @@ public class MainActivity extends Activity
                 }
             }
         } else {
-            emptyBody = "الفهرس ملف منفصل عن الكتاب. استورد ملف الفهرس الخاص بهذا الكتاب\n"
-                    + "وسيُربط به من بصمته، ولن يتأثر الكتاب نفسه.";
-            action = "استيراد فهرس";
+            emptyBody = L.t("الفهرس ملف منفصل عن الكتاب. استورد ملف الفهرس الخاص بهذا الكتاب\n")
+                    + L.t("وسيُربط به من بصمته، ولن يتأثر الكتاب نفسه.");
+            action = L.t("استيراد فهرس");
             act = new Runnable() { public void run() {
                 if (sheet != null) sheet.dismiss();
                 IndexFlow.pick(MainActivity.this, book);
@@ -563,11 +567,11 @@ public class MainActivity extends Activity
     private void openSearch() {
         if (sheet != null && sheet.open()) { sheet.dismiss(); sheet = null; return; }
         if (!textBook) {
-            Snack.show(root, "البحث داخل كتب PDF غير متاح في هذا الإصدار", null, null);
+            Snack.show(root, L.t("البحث داخل كتب PDF غير متاح في هذا الإصدار"), null, null);
             return;
         }
         if (session == null || session.book == null) {
-            Snack.show(root, "الكتاب ما زال يُفتح، جرّب بعد لحظة", null, null);
+            Snack.show(root, L.t("الكتاب ما زال يُفتح، جرّب بعد لحظة"), null, null);
             return;
         }
         View panel = SearchPanel.build(this, session, new SearchPanel.OnHit() {
@@ -743,7 +747,7 @@ public class MainActivity extends Activity
     @Override public void onTextError(String message) {
         stage("");
         Log.e(TAG, "text error " + message);
-        Snack.show(root, message, "رجوع", new Runnable() { public void run() { finish(); } }, 40);
+        Snack.show(root, message, L.t("رجوع"), new Runnable() { public void run() { finish(); } }, 40);
     }
 
     // ---------------------------------------------------------------- PageView.Host / TextPageView.Host
@@ -798,7 +802,7 @@ public class MainActivity extends Activity
             int page = session.pageOfChapter(to);
             goTo(page, Math.abs(page - current) <= 1);
         } else {
-            Snack.show(root, "هذا الرابط خارج الكتاب، ولا يمكن فتحه من هنا", null, null);
+            Snack.show(root, L.t("هذا الرابط خارج الكتاب، ولا يمكن فتحه من هنا"), null, null);
         }
     }
 
@@ -959,11 +963,11 @@ public class MainActivity extends Activity
         markBtn.animate().scaleX(1f).scaleY(1f).setDuration(260)
                 .setInterpolator(new android.view.animation.OvershootInterpolator(3f)).start();
         if (added) {
-            Snack.show(root, "إشارة في صفحة " + fmt(m.page), "ملاحظة", new Runnable() {
+            Snack.show(root, L.t("إشارة في صفحة ") + fmt(m.page), L.t("ملاحظة"), new Runnable() {
                 public void run() { editNote(current + 1); }
             });
         } else {
-            Snack.show(root, "حُذفت إشارة صفحة " + fmt(m.page), null, null);
+            Snack.show(root, L.t("حُذفت إشارة صفحة ") + fmt(m.page), null, null);
         }
     }
 
@@ -973,23 +977,23 @@ public class MainActivity extends Activity
         dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setLayoutDirection(Ui.dir());
         box.setPadding(Ui.dp(22), Ui.dp(20), Ui.dp(22), Ui.dp(16));
         box.setBackground(Ui.round(Ui.surface2, Ui.dp(20), 0, 0));
 
-        box.addView(Ui.text(this, "ملاحظة على صفحة " + fmt(page), Ui.T3, Ui.ink, Ui.semibold()));
+        box.addView(Ui.text(this, L.t("ملاحظة على صفحة ") + fmt(page), Ui.T3, Ui.ink, Ui.semibold()));
         TextView sub = Ui.text(this, titleAt(page), Ui.T1, Ui.ink2, Ui.regular());
         sub.setPadding(0, Ui.dp(6), 0, Ui.dp(12));
         box.addView(sub);
 
         final EditText in = new EditText(this);
         in.setText(existing != null ? existing.note : "");
-        in.setHint("اكتب ملاحظتك هنا");
+        in.setHint(L.t("اكتب ملاحظتك هنا"));
         in.setTypeface(Ui.regular());
         in.setTextSize(Ui.T2);
         in.setTextColor(Ui.ink);
         in.setHintTextColor(Ui.withAlpha(Ui.ink2, 150));
-        in.setTextDirection(View.TEXT_DIRECTION_RTL);
+        in.setTextDirection(Ui.textDir());
         in.setGravity(Gravity.TOP | Gravity.END);
         in.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         in.setMinLines(3);
@@ -1000,11 +1004,11 @@ public class MainActivity extends Activity
 
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        actions.setLayoutDirection(Ui.dir());
         actions.setGravity(Gravity.CENTER_VERTICAL);
         actions.setPadding(0, Ui.dp(16), 0, 0);
 
-        TextView save = Ui.text(this, "حفظ", Ui.T2, 0xFFF6F2EA, Ui.semibold());
+        TextView save = Ui.text(this, L.t("حفظ"), Ui.T2, 0xFFF6F2EA, Ui.semibold());
         save.setGravity(Gravity.CENTER);
         save.setPadding(Ui.dp(22), Ui.dp(11), Ui.dp(22), Ui.dp(11));
         save.setBackground(Ui.ripple(Ui.primary, Ui.dp(22), 0x44FFFFFF, 0, 0));
@@ -1019,10 +1023,10 @@ public class MainActivity extends Activity
                 ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE))
                         .hideSoftInputFromWindow(in.getWindowToken(), 0);
                 dlg.dismiss();
-                Snack.show(root, "حُفظت الملاحظة", null, null);
+                Snack.show(root, L.t("حُفظت الملاحظة"), null, null);
             }
         });
-        TextView cancel = Ui.text(this, "إلغاء", Ui.T2, Ui.ink2, Ui.medium());
+        TextView cancel = Ui.text(this, L.t("إلغاء"), Ui.T2, Ui.ink2, Ui.medium());
         cancel.setGravity(Gravity.CENTER);
         cancel.setPadding(Ui.dp(18), Ui.dp(11), Ui.dp(18), Ui.dp(11));
         cancel.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { dlg.dismiss(); } });

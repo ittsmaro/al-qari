@@ -76,7 +76,7 @@ public class Epub {
                 if (body.length() == 0) continue;
                 n += TextBook.addChapter(b, "", path, body, anchors);
             }
-            if (b.chapters.isEmpty()) throw new Exception("لا يحتوي الكتاب على نص يمكن قراءته.");
+            if (b.chapters.isEmpty()) throw new Exception(L.t("لا يحتوي الكتاب على نص يمكن قراءته."));
 
             // table of contents: EPUB 3 nav first, then the older ncx
             try {
@@ -186,13 +186,13 @@ public class Epub {
                 if (name.toLowerCase(Locale.ROOT).endsWith(".opf")) { opfPath = name; break; }
             }
         }
-        if (opfPath == null) throw new Exception("الملف ليس كتاب EPUB صالحًا.");
+        if (opfPath == null) throw new Exception(L.t("الملف ليس كتاب EPUB صالحًا."));
         byte[] raw = entry(zip, opfPath, MAX_OPF);
-        if (raw == null) throw new Exception("الملف ليس كتاب EPUB صالحًا.");
+        if (raw == null) throw new Exception(L.t("الملف ليس كتاب EPUB صالحًا."));
         Opf o = new Opf();
         o.base = dirOf(opfPath);
         parseOpf(Text.decode(raw), o);
-        if (o.spine.isEmpty()) throw new Exception("الكتاب لا يحتوي صفحات نصية.");
+        if (o.spine.isEmpty()) throw new Exception(L.t("الكتاب لا يحتوي صفحات نصية."));
         return o;
     }
 

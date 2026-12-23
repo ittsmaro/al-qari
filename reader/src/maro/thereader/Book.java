@@ -6,7 +6,7 @@ import org.json.JSONObject;
 public class Book {
 
     public static final String PDF = "pdf", EPUB = "epub", TXT = "txt", HTML = "html",
-            DOCX = "docx", FB2 = "fb2";
+            DOCX = "docx", FB2 = "fb2", MOBI = "mobi", AZW3 = "azw3";
 
     public String id = "";          // sha256 of the file, also the file name
     public String title = "";
@@ -25,7 +25,8 @@ public class Book {
 
     public boolean text() {
         return EPUB.equals(format) || TXT.equals(format) || HTML.equals(format)
-                || DOCX.equals(format) || FB2.equals(format);
+                || DOCX.equals(format) || FB2.equals(format)
+                || MOBI.equals(format) || AZW3.equals(format);
     }
 
     public float progress() {

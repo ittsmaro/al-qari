@@ -47,6 +47,8 @@ public class Library {
         if (Book.HTML.equals(format)) return "html";
         if (Book.DOCX.equals(format)) return "docx";
         if (Book.FB2.equals(format)) return "fb2";
+        if (Book.MOBI.equals(format)) return "mobi";
+        if (Book.AZW3.equals(format)) return "azw3";
         return "pdf";
     }
 

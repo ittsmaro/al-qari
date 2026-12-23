@@ -46,6 +46,7 @@ public class LibraryActivity extends Activity {
         super.onCreate(b);
         if (b != null) pendingIndexId = b.getString("pendingIndexId");
         prefs = Prefs.get(this);
+        L.load(this);
         appliedDark = prefs.isDark(this);
         appliedPalette = prefs.palette;
         Ui.init(this, appliedDark, prefs.palette);
@@ -55,6 +56,7 @@ public class LibraryActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        if (L.en != (prefs.lang == L.EN)) { recreate(); return; }
         if (appliedDark != prefs.isDark(this) || appliedPalette != prefs.palette) { recreate(); return; }
         Ui.applySystemBars(this);
         refresh();
@@ -70,11 +72,11 @@ public class LibraryActivity extends Activity {
     private View build() {
         root = new FrameLayout(this);
         root.setBackgroundColor(Ui.surface);
-        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        root.setLayoutDirection(Ui.dir());
 
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
-        column.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        column.setLayoutDirection(Ui.dir());
         root.addView(column, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT));
 
@@ -82,17 +84,17 @@ public class LibraryActivity extends Activity {
 
         searchWrap = new LinearLayout(this);
         searchWrap.setOrientation(LinearLayout.VERTICAL);
-        searchWrap.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        searchWrap.setLayoutDirection(Ui.dir());
         searchWrap.setPadding(Ui.dp(16), 0, Ui.dp(16), Ui.dp(8));
         searchWrap.setVisibility(View.GONE);
         search = new EditText(this);
-        search.setHint("ابحث بالاسم أو المؤلف");
+        search.setHint(L.t("ابحث بالاسم أو المؤلف"));
         search.setSingleLine(true);
         search.setTypeface(Ui.regular());
         search.setTextSize(Ui.T2);
         search.setTextColor(Ui.ink);
         search.setHintTextColor(Ui.withAlpha(Ui.ink2, 150));
-        search.setTextDirection(View.TEXT_DIRECTION_RTL);
+        search.setTextDirection(Ui.textDir());
         search.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
         search.setBackground(Ui.round(Ui.surface2, Ui.dp(14), Ui.withAlpha(Ui.outline, 190), Math.max(1, Ui.dp(1))));
         search.setPadding(Ui.dp(14), Ui.dp(10), Ui.dp(14), Ui.dp(10));
@@ -114,7 +116,7 @@ public class LibraryActivity extends Activity {
         sc.setClipToPadding(false);
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        content.setLayoutDirection(Ui.dir());
         content.setPadding(Ui.dp(16), Ui.dp(4), Ui.dp(16), Ui.dp(40));
         sc.addView(content, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT));
@@ -125,22 +127,22 @@ public class LibraryActivity extends Activity {
     private View header() {
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
-        head.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        head.setLayoutDirection(Ui.dir());
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(Ui.dp(16), Ui.dp(18), Ui.dp(16), Ui.dp(6));
 
-        TextView title = Ui.text(this, "القارئ", Ui.T4, Ui.ink, Ui.bold());
+        TextView title = Ui.text(this, L.t("القارئ"), Ui.T4, Ui.ink, Ui.bold());
         head.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         ImageView find = Ui.iconButton(this, R.drawable.ic_search, Ui.ink, 44);
-        find.setContentDescription("ابحث في المكتبة");
+        find.setContentDescription(L.t("ابحث في المكتبة"));
         find.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { toggleSearch(); }
         });
         head.addView(find);
 
         ImageView marks = Ui.iconButton(this, R.drawable.ic_bookmark_line, Ui.ink, 44);
-        marks.setContentDescription("المحفوظ");
+        marks.setContentDescription(L.t("المحفوظ"));
         marks.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 startActivity(new Intent(LibraryActivity.this, BookmarksActivity.class));
@@ -150,14 +152,14 @@ public class LibraryActivity extends Activity {
         head.addView(marks);
 
         ImageView sort = Ui.iconButton(this, R.drawable.ic_sort, Ui.ink, 44);
-        sort.setContentDescription("ترتيب المكتبة");
+        sort.setContentDescription(L.t("ترتيب المكتبة"));
         sort.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { sortSheet(); }
         });
         head.addView(sort);
 
         ImageView set = Ui.iconButton(this, R.drawable.ic_settings, Ui.ink, 44);
-        set.setContentDescription("الإعدادات");
+        set.setContentDescription(L.t("الإعدادات"));
         set.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 startActivity(new Intent(LibraryActivity.this, SettingsActivity.class));
@@ -167,7 +169,7 @@ public class LibraryActivity extends Activity {
         head.addView(set);
 
         ImageView add = Ui.iconButton(this, R.drawable.ic_add, Ui.primary, 44);
-        add.setContentDescription("أضف كتابًا");
+        add.setContentDescription(L.t("أضف كتابًا"));
         add.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { pickBook(); }
         });
@@ -207,7 +209,7 @@ public class LibraryActivity extends Activity {
 
         Book recent = Library.get(this).mostRecent();
         if (recent != null && query.length() == 0) {
-            content.addView(sectionLabel("متابعة القراءة"));
+            content.addView(sectionLabel(L.t("متابعة القراءة")));
             content.addView(continueCard(recent));
         }
 
@@ -219,9 +221,9 @@ public class LibraryActivity extends Activity {
 
         LinearLayout titleRow = new LinearLayout(this);
         titleRow.setOrientation(LinearLayout.HORIZONTAL);
-        titleRow.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        titleRow.setLayoutDirection(Ui.dir());
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView t = Ui.text(this, query.length() > 0 ? "نتائج البحث" : "كتبك", Ui.T3, Ui.ink, Ui.bold());
+        TextView t = Ui.text(this, query.length() > 0 ? L.t("نتائج البحث") : L.t("كتبك"), Ui.T3, Ui.ink, Ui.bold());
         titleRow.addView(t, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         countLabel = Ui.text(this, arabicCount(books.size()), Ui.T1, Ui.ink2, Ui.medium());
         titleRow.addView(countLabel);
@@ -236,7 +238,7 @@ public class LibraryActivity extends Activity {
             if (i % 2 == 0) {
                 row = new LinearLayout(this);
                 row.setOrientation(LinearLayout.HORIZONTAL);
-                row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+                row.setLayoutDirection(Ui.dir());
                 content.addView(row, new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
             }
@@ -268,7 +270,7 @@ public class LibraryActivity extends Activity {
     private View continueCard(final Book b) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        card.setLayoutDirection(Ui.dir());
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding(Ui.dp(12), Ui.dp(10), Ui.dp(12), Ui.dp(10));
         card.setBackground(Ui.ripple(Ui.surface2, Ui.dp(18), Ui.withAlpha(Ui.primary, 26), 0, 0));
@@ -302,13 +304,14 @@ public class LibraryActivity extends Activity {
         ImageView go = new ImageView(this);
         go.setImageResource(R.drawable.ic_chevron_left);
         go.setColorFilter(Ui.ink2);
+        if (L.en) go.setScaleX(-1f);
         card.addView(go, new LinearLayout.LayoutParams(Ui.dp(20), Ui.dp(20)));
         return card;
     }
 
     private static String positionLabel(Book b) {
-        if (b.pages <= 0) return "لم تبدأ القراءة بعد";
-        return "صفحة " + (b.lastPage + 1) + " من " + b.pages;
+        if (b.pages <= 0) return L.t("لم تبدأ القراءة بعد");
+        return L.t("صفحة ") + (b.lastPage + 1) + L.t(" من ") + b.pages;
     }
 
     private View emptyState() {
@@ -322,19 +325,19 @@ public class LibraryActivity extends Activity {
         ic.setImageResource(noHit ? R.drawable.ic_search : R.drawable.ic_book_open);
         ic.setColorFilter(Ui.withAlpha(Ui.ink2, 110));
         box.addView(ic, new LinearLayout.LayoutParams(Ui.dp(52), Ui.dp(52)));
-        TextView t = Ui.text(this, noHit ? "لا نتائج" : "المكتبة فاضية", Ui.T3, Ui.ink, Ui.semibold());
+        TextView t = Ui.text(this, noHit ? L.t("لا نتائج") : L.t("المكتبة فاضية"), Ui.T3, Ui.ink, Ui.semibold());
         t.setGravity(Gravity.CENTER);
         t.setPadding(0, Ui.dp(16), 0, 0);
         box.addView(t);
         TextView s = Ui.text(this, noHit
-                        ? "جرّب كلمة أخرى من اسم الكتاب أو المؤلف."
-                        : "أضف كتابك الأول: PDF أو EPUB أو Word أو FB2 أو نص أو صفحة HTML،\nوسيبقى في التطبيق مع إشاراتك وملاحظاتك.",
+                        ? L.t("جرّب كلمة أخرى من اسم الكتاب أو المؤلف.")
+                        : L.t("أضف كتابك الأول: PDF أو EPUB أو MOBI أو AZW3 أو Word أو FB2 أو نص أو صفحة HTML،\nوسيبقى في التطبيق مع إشاراتك وملاحظاتك."),
                 Ui.T2, Ui.ink2, Ui.regular());
         s.setGravity(Gravity.CENTER);
         s.setPadding(0, Ui.dp(8), 0, 0);
         box.addView(s);
         if (!noHit) {
-            TextView btn = Ui.text(this, "أضف كتابًا", Ui.T2, Ui.onPcontain, Ui.semibold());
+            TextView btn = Ui.text(this, L.t("أضف كتابًا"), Ui.T2, Ui.onPcontain, Ui.semibold());
             btn.setGravity(Gravity.CENTER);
             btn.setPadding(Ui.dp(26), Ui.dp(13), Ui.dp(26), Ui.dp(13));
             btn.setBackground(Ui.ripple(Ui.pcontain, Ui.dp(24), Ui.withAlpha(Ui.onPcontain, 40), 0, 0));
@@ -350,7 +353,7 @@ public class LibraryActivity extends Activity {
     private View bookCard(final Book b) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        card.setLayoutDirection(Ui.dir());
         card.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { openFrom(b, v); }
         });
@@ -370,7 +373,7 @@ public class LibraryActivity extends Activity {
         more.setColorFilter(Ui.ink);
         more.setElevation(Ui.dp(4));
         more.setBackground(Ui.ripple(Ui.surface2, Ui.dp(16), Ui.withAlpha(Ui.primary, 36), 0, 0));
-        more.setContentDescription("خيارات «" + b.title + "»");
+        more.setContentDescription(L.t("خيارات «") + b.title + "»");
         more.setPadding(Ui.dp(6), Ui.dp(6), Ui.dp(6), Ui.dp(6));
         more.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { bookSheet(b); }
@@ -391,7 +394,7 @@ public class LibraryActivity extends Activity {
 
         LinearLayout meta = new LinearLayout(this);
         meta.setOrientation(LinearLayout.HORIZONTAL);
-        meta.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        meta.setLayoutDirection(Ui.dir());
         meta.setGravity(Gravity.CENTER_VERTICAL);
         TextView pct = Ui.text(this, b.pages <= 0 ? "—" : Math.round(b.progress() * 100) + "%",
                 Ui.T1, Ui.ink2, Ui.medium());
@@ -448,7 +451,7 @@ public class LibraryActivity extends Activity {
         box.addView(img, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT));
         if (bmp == null) {
-            TextView letter = Ui.text(this, b.title.isEmpty() ? "؟" : b.title.substring(0, 1),
+            TextView letter = Ui.text(this, b.title.isEmpty() ? L.t("؟") : b.title.substring(0, 1),
                     Ui.T4, Ui.accent(b.color), Ui.bold());
             letter.setGravity(Gravity.CENTER);
             box.addView(letter, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
@@ -505,11 +508,13 @@ public class LibraryActivity extends Activity {
                 "text/html",
                 "application/xhtml+xml",
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                "application/x-fictionbook+xml"});
+                "application/x-fictionbook+xml",
+                "application/x-mobipocket-ebook",
+                "application/vnd.amazon.ebook"});
         try {
             startActivityForResult(i, REQ_PDF);
         } catch (Throwable t) {
-            Snack.show(root, "لا يوجد تطبيق لاختيار الملفات", null, null, 40);
+            Snack.show(root, L.t("لا يوجد تطبيق لاختيار الملفات"), null, null, 40);
         }
     }
 
@@ -523,12 +528,12 @@ public class LibraryActivity extends Activity {
         if (res != RESULT_OK || data == null || data.getData() == null) return;
         Uri uri = data.getData();
         if (req == REQ_PDF) {
-            Snack.show(root, "جارٍ استيراد الكتاب…", null, null, 40);
+            Snack.show(root, L.t("جارٍ استيراد الكتاب…"), null, null, 40);
             Import.book(this, uri, new Import.Done() {
                 public void ok(Book b) {
                     if (!isDestroyed()) {
                         refresh();
-                        Snack.show(root, "في المكتبة: " + b.title, null, null, 40);
+                        Snack.show(root, L.t("في المكتبة: ") + b.title, null, null, 40);
                     }
                 }
                 public void fail(String message) {
@@ -549,25 +554,25 @@ public class LibraryActivity extends Activity {
         d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setLayoutDirection(Ui.dir());
         box.setPadding(Ui.dp(20), Ui.dp(16), Ui.dp(20), Ui.dp(18));
         box.setBackground(Ui.round4(Ui.surface2, Ui.dp(22), Ui.dp(22), 0, 0));
 
         TextView t = Ui.text(this, b.title, Ui.T3, Ui.ink, Ui.bold());
         t.setMaxLines(2);
         box.addView(t);
-        String meta = b.pages > 0 ? b.pages + " صفحة" : "كتاب نصي";
+        String meta = b.pages > 0 ? b.pages + L.t(" صفحة") : L.t("كتاب نصي");
         if (b.author.length() > 0) meta = meta + " · " + b.author;
         TextView sub = Ui.text(this, meta, Ui.T1, Ui.ink2, Ui.regular());
         sub.setPadding(0, Ui.dp(4), 0, Ui.dp(14));
         box.addView(sub);
 
-        box.addView(sheetRow(d, "فتح", new Runnable() { public void run() { open(b); } }));
+        box.addView(sheetRow(d, L.t("فتح"), new Runnable() { public void run() { open(b); } }));
         if (!b.text()) {
-            box.addView(sheetRow(d, IndexFile.of(this, b) == null ? "استيراد فهرس" : "استبدال الفهرس",
+            box.addView(sheetRow(d, IndexFile.of(this, b) == null ? L.t("استيراد فهرس") : L.t("استبدال الفهرس"),
                     new Runnable() { public void run() { pickIndex(b); } }));
         }
-        box.addView(sheetRow(d, "إزالة من المكتبة", new Runnable() {
+        box.addView(sheetRow(d, L.t("إزالة من المكتبة"), new Runnable() {
             public void run() { confirmRemove(b); }
         }));
 
@@ -594,27 +599,27 @@ public class LibraryActivity extends Activity {
     }
 
     private void confirmRemove(final Book b) {
-        message("إزالة «" + b.title + "»؟",
-                "سيُحذف الكتاب من المكتبة مع فهرسه وعلاماته. لا يمكن التراجع.",
-                "أزل الكتاب", new Runnable() {
+        message(L.t("إزالة «") + b.title + L.t("»؟"),
+                L.t("سيُحذف الكتاب من المكتبة مع فهرسه وعلاماته. لا يمكن التراجع."),
+                L.t("أزل الكتاب"), new Runnable() {
                     public void run() {
                         Library.get(LibraryActivity.this).remove(b);
                         refresh();
-                        Snack.show(root, "أُزيل «" + b.title + "»", null, null, 40);
+                        Snack.show(root, L.t("أُزيل «") + b.title + "»", null, null, 40);
                     }
                 });
     }
 
     private void sortSheet() {
-        final String[] names = {"الأحدث قراءة", "الاسم", "التقدم في القراءة"};
+        final String[] names = {L.t("الأحدث قراءة"), L.t("الاسم"), L.t("التقدم في القراءة")};
         final Dialog d = new Dialog(this);
         d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setLayoutDirection(Ui.dir());
         box.setPadding(Ui.dp(20), Ui.dp(16), Ui.dp(20), Ui.dp(18));
         box.setBackground(Ui.round4(Ui.surface2, Ui.dp(22), Ui.dp(22), 0, 0));
-        TextView t = Ui.text(this, "ترتيب المكتبة", Ui.T3, Ui.ink, Ui.bold());
+        TextView t = Ui.text(this, L.t("ترتيب المكتبة"), Ui.T3, Ui.ink, Ui.bold());
         t.setPadding(0, 0, 0, Ui.dp(10));
         box.addView(t);
         for (int i = 0; i < names.length; i++) {
@@ -648,7 +653,7 @@ public class LibraryActivity extends Activity {
         d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setLayoutDirection(Ui.dir());
         box.setPadding(Ui.dp(22), Ui.dp(20), Ui.dp(22), Ui.dp(14));
         box.setBackground(Ui.round(Ui.surface2, Ui.dp(20), 0, 0));
         box.addView(Ui.text(this, title, Ui.T3, Ui.ink, Ui.semibold()));
@@ -658,9 +663,9 @@ public class LibraryActivity extends Activity {
 
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        actions.setLayoutDirection(Ui.dir());
         actions.setGravity(Gravity.CENTER_VERTICAL);
-        TextView cancel = Ui.text(this, "إلغاء", Ui.T2, Ui.ink2, Ui.medium());
+        TextView cancel = Ui.text(this, L.t("إلغاء"), Ui.T2, Ui.ink2, Ui.medium());
         cancel.setPadding(Ui.dp(16), Ui.dp(10), Ui.dp(16), Ui.dp(10));
         cancel.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { d.dismiss(); } });
         actions.addView(cancel);
@@ -685,14 +690,14 @@ public class LibraryActivity extends Activity {
     }
 
     private static String arabicCount(int n) {
-        return n == 1 ? "كتاب واحد" : (n == 2 ? "كتابان" : n + " كتب");
+        return n == 1 ? L.t("كتاب واحد") : (n == 2 ? L.t("كتابان") : n + L.t(" كتب"));
     }
 
     @Override public void onBackPressed() {
         if (searching) { toggleSearch(); return; }
         if (exitArmed) { finish(); return; }
         exitArmed = true;
-        Snack.show(root, "اضغط رجوع مرة أخرى للخروج", null, null, 40);
+        Snack.show(root, L.t("اضغط رجوع مرة أخرى للخروج"), null, null, 40);
         new android.os.Handler(getMainLooper()).postDelayed(new Runnable() {
             public void run() { exitArmed = false; }
         }, 2200);

@@ -41,6 +41,7 @@ public class IndexActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         prefs = Prefs.get(this);
+        L.load(this);
         appliedDark = prefs.isDark(this);
         Ui.init(this, appliedDark, prefs.palette);
         scale = prefs.indexScale;
@@ -54,6 +55,7 @@ public class IndexActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        if (L.en != (prefs.lang == L.EN)) { recreate(); return; }
         if (appliedDark != prefs.isDark(this)) { recreate(); return; }
         if (prefs.indexScale != scale) {
             scale = prefs.indexScale;
@@ -82,7 +84,7 @@ public class IndexActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Ui.surface);
-        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        root.setLayoutDirection(Ui.dir());
 
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.VERTICAL);
@@ -91,13 +93,13 @@ public class IndexActivity extends Activity {
 
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        bar.setLayoutDirection(Ui.dir());
         bar.setGravity(Gravity.CENTER_VERTICAL);
         ImageView back = Ui.iconButton(this, R.drawable.ic_back, Ui.ink, 44);
-        back.setScaleX(-1f);
+        back.setScaleX(L.en ? 1f : -1f);
         back.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { goBack(); } });
         bar.addView(back);
-        TextView h = Ui.text(this, "الفهرس", Ui.T4, Ui.ink, Ui.bold());
+        TextView h = Ui.text(this, L.t("الفهرس"), Ui.T4, Ui.ink, Ui.bold());
         h.setPadding(Ui.dp(6), 0, 0, 0);
         bar.addView(h, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         TextView sub = Ui.text(this, book.title, Ui.T1, Ui.ink2, Ui.medium());
@@ -114,7 +116,7 @@ public class IndexActivity extends Activity {
         scroll.setPadding(0, Ui.dp(6), 0, Ui.dp(28));
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
-        list.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        list.setLayoutDirection(Ui.dir());
         scroll.addView(list, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT));
         root.addView(scroll, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -153,18 +155,18 @@ public class IndexActivity extends Activity {
         ic.setImageResource(R.drawable.ic_index);
         ic.setColorFilter(Ui.withAlpha(Ui.ink2, 110));
         box.addView(ic, new LinearLayout.LayoutParams(Ui.dp(44), Ui.dp(44)));
-        TextView t = Ui.text(this, "لا فهرس لهذا الكتاب بعد", Ui.T3, Ui.ink, Ui.semibold());
+        TextView t = Ui.text(this, L.t("لا فهرس لهذا الكتاب بعد"), Ui.T3, Ui.ink, Ui.semibold());
         t.setGravity(Gravity.CENTER);
         t.setPadding(0, Ui.dp(14), 0, 0);
         box.addView(t);
         TextView s = Ui.text(this,
-                "الفهرس ملف منفصل عن الكتاب. استورد ملف الفهرس الخاص بهذا الكتاب\n"
-                        + "وسيُربط به من بصمته، ولن يتأثر الكتاب نفسه.",
+                L.t("الفهرس ملف منفصل عن الكتاب. استورد ملف الفهرس الخاص بهذا الكتاب\n")
+                        + L.t("وسيُربط به من بصمته، ولن يتأثر الكتاب نفسه."),
                 Ui.T2, Ui.ink2, Ui.regular());
         s.setGravity(Gravity.CENTER);
         s.setPadding(0, Ui.dp(8), 0, 0);
         box.addView(s);
-        TextView btn = Ui.text(this, "استيراد فهرس", Ui.T2, Ui.onPcontain, Ui.semibold());
+        TextView btn = Ui.text(this, L.t("استيراد فهرس"), Ui.T2, Ui.onPcontain, Ui.semibold());
         btn.setGravity(Gravity.CENTER);
         btn.setPadding(Ui.dp(24), Ui.dp(13), Ui.dp(24), Ui.dp(13));
         btn.setBackground(Ui.ripple(Ui.pcontain, Ui.dp(24), Ui.withAlpha(Ui.onPcontain, 40), 0, 0));
@@ -183,7 +185,7 @@ public class IndexActivity extends Activity {
         if (!e.children.isEmpty()) {
             kids = new LinearLayout(this);
             kids.setOrientation(LinearLayout.VERTICAL);
-            kids.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            kids.setLayoutDirection(Ui.dir());
             kids.setVisibility(expanded.contains(key) ? View.VISIBLE : View.GONE);
         }
         n = addRow(e, level, key, parent, kids, n);
@@ -201,7 +203,7 @@ public class IndexActivity extends Activity {
         final boolean hasKids = kids != null;
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        row.setLayoutDirection(Ui.dir());
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(Ui.dp(18 + Math.min(level, 2) * 16), Ui.dp(level == 0 ? 13 : 9),
                 Ui.dp(16), Ui.dp(level == 0 ? 13 : 9));

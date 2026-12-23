@@ -92,15 +92,16 @@ public class TextBook {
         if (Book.EPUB.equals(format)) b = Epub.read(c, file, targetWidth);
         else if (Book.DOCX.equals(format)) b = Docx.read(c, file, targetWidth);
         else if (Book.FB2.equals(format)) b = Fb2.read(c, file, targetWidth);
+        else if (Book.MOBI.equals(format) || Book.AZW3.equals(format)) b = Mobi.read(c, file, targetWidth);
         else b = plain(c, file, format, targetWidth);
-        if (b.chapters.isEmpty()) throw new Exception("الملف لا يحتوي نصًا يمكن قراءته.");
+        if (b.chapters.isEmpty()) throw new Exception(L.t("الملف لا يحتوي نصًا يمكن قراءته."));
         int total = 0;
         for (Chapter ch : b.chapters) {
             if (ch.text == null) ch.text = "";
             total += ch.text.length();
-            if (total > MAX_TOTAL_CHARS) throw new Exception("الكتاب أكبر من أن يُفتح على هذا الجهاز.");
+            if (total > MAX_TOTAL_CHARS) throw new Exception(L.t("الكتاب أكبر من أن يُفتح على هذا الجهاز."));
         }
-        if (total < 8) throw new Exception("الملف لا يحتوي نصًا يمكن قراءته.");
+        if (total < 8) throw new Exception(L.t("الملف لا يحتوي نصًا يمكن قراءته."));
         if (b.title == null || b.title.trim().length() == 0) b.title = "";
         return b;
     }
@@ -108,8 +109,8 @@ public class TextBook {
     /** TXT and a single HTML file: one text, split into chapters only where it gets huge. */
     private static TextBook plain(Context c, File file, String format, int targetWidth) throws Exception {
         long size = file.length();
-        if (size <= 0) throw new Exception("الملف فارغ.");
-        if (size > 24L * 1024 * 1024) throw new Exception("الملف أكبر من 24 ميغابايت.");
+        if (size <= 0) throw new Exception(L.t("الملف فارغ."));
+        if (size > 24L * 1024 * 1024) throw new Exception(L.t("الملف أكبر من 24 ميغابايت."));
         String raw = Text.decode(readAll(file, 24 * 1024 * 1024));
         if (raw == null) raw = "";
         TextBook b = new TextBook();
@@ -236,7 +237,7 @@ public class TextBook {
             int total = 0;
             while ((n = in.read(buf)) != -1) {
                 total += n;
-                if (total > max) throw new Exception("الملف أكبر من الحد المسموح.");
+                if (total > max) throw new Exception(L.t("الملف أكبر من الحد المسموح."));
                 bo.write(buf, 0, n);
             }
             return bo.toByteArray();

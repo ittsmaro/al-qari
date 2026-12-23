@@ -121,7 +121,7 @@ public class Sheet {
     public static View frame(Activity a, boolean side, boolean fromRight) {
         android.widget.LinearLayout box = new android.widget.LinearLayout(a);
         box.setOrientation(android.widget.LinearLayout.VERTICAL);
-        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setLayoutDirection(Ui.dir());
         if (side) {
             box.setBackground(fromRight
                     ? Ui.round4(Ui.surface2, Ui.dp(a, 22), 0, 0, Ui.dp(a, 22))
