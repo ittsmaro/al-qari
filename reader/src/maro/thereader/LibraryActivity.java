@@ -52,6 +52,32 @@ public class LibraryActivity extends Activity {
         Ui.init(this, appliedDark, prefs.palette);
         setContentView(build());
         Ui.applySystemBars(this);
+        opened(getIntent());
+    }
+
+    /** A book opened from a file manager arrives here as a view intent. */
+    @Override protected void onNewIntent(Intent it) {
+        super.onNewIntent(it);
+        setIntent(it);
+        opened(it);
+    }
+
+    private void opened(Intent it) {
+        if (it == null || !Intent.ACTION_VIEW.equals(it.getAction())) return;
+        final Uri uri = it.getData();
+        if (uri == null) return;
+        Snack.show(root, L.t("جارٍ استيراد الكتاب…"), null, null, 40);
+        Import.book(this, uri, new Import.Done() {
+            public void ok(Book b) {
+                if (!isDestroyed()) {
+                    refresh();
+                    Snack.show(root, L.t("في المكتبة: ") + b.title, null, null, 40);
+                }
+            }
+            public void fail(String message) {
+                if (!isDestroyed()) Snack.show(root, message, null, null, 40);
+            }
+        });
     }
 
     @Override protected void onResume() {

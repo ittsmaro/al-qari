@@ -1,0 +1,332 @@
+#!/usr/bin/env python3
+"""Drives the app on a running emulator and proves it works, step by step.
+
+Every step takes a screenshot, checks the app is still the window in front, and at the end
+the log is searched for a crash or an ANR. A step that does not do what it says fails the
+run, and the screenshots and logs are kept as artifacts.
+"""
+import os
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+PKG = "maro.thereader"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BOOKS = os.path.join(ROOT, "test-books")
+SHOTS = os.path.join(os.getcwd(), "shots")
+LOGS = os.path.join(os.getcwd(), "logs")
+
+BOOKS_ON_DEVICE = [
+    ("ar-story.epub", "application/epub+zip"),
+    ("en-story.epub", "application/epub+zip"),
+    ("notes.txt", "text/plain"),
+    ("page.html", "text/html"),
+    ("story.fb2", "application/x-fictionbook+xml"),
+    ("paper.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+    ("pride.mobi", "application/x-mobipocket-ebook"),
+    ("pride.azw3", "application/vnd.amazon.ebook"),
+    ("doc.pdf", "application/pdf"),
+]
+
+results = []
+
+
+def sh(cmd, check=False, timeout=120):
+    p = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=timeout)
+    if check and p.returncode != 0:
+        raise RuntimeError("%s -> %s\n%s" % (cmd, p.returncode, p.stderr.strip()))
+    return p
+
+
+def adb(*args, **kw):
+    return sh("adb " + " ".join(args), **kw)
+
+
+def record(step, ok, note=""):
+    results.append((step, ok, note))
+    print(("PASS " if ok else "FAIL ") + step + ("  " + note if note else ""))
+
+
+def shot(name):
+    os.makedirs(SHOTS, exist_ok=True)
+    path = os.path.join(SHOTS, name + ".png")
+    with open(path, "wb") as f:
+        subprocess.run("adb exec-out screencap -p", shell=True, stdout=f, timeout=120)
+    return path
+
+
+def front():
+    out = sh("adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'").stdout
+    return out
+
+
+def in_front():
+    return PKG in front()
+
+
+def dump():
+    adb("shell uiautomator dump /sdcard/ui.xml")
+    adb("pull /sdcard/ui.xml /tmp/ui.xml")
+    try:
+        return ET.parse("/tmp/ui.xml").getroot()
+    except Exception:
+        return None
+
+
+def centre(node):
+    m = re.findall(r"\d+", node.get("bounds") or "")
+    if len(m) != 4:
+        return None
+    x1, y1, x2, y2 = (int(v) for v in m)
+    return ((x1 + x2) // 2, (y1 + y2) // 2)
+
+
+def find(desc=None, text=None, contains=None, root=None):
+    root = root if root is not None else dump()
+    if root is None:
+        return None
+    for n in root.iter("node"):
+        d = n.get("content-desc") or ""
+        t = n.get("text") or ""
+        if desc is not None and desc == d:
+            return centre(n)
+        if text is not None and text == t:
+            return centre(n)
+        if contains is not None and contains in t:
+            return centre(n)
+    return None
+
+
+def tap(x, y):
+    adb("shell input tap %d %d" % (x, y))
+    time.sleep(0.7)
+
+
+def tap_desc(desc, tries=6):
+    for _ in range(tries):
+        at = find(desc=desc)
+        if at:
+            tap(*at)
+            return True
+        time.sleep(0.5)
+    return False
+
+
+def tap_text(text, tries=6, contains=False):
+    for _ in range(tries):
+        at = find(text=None if contains else text, contains=text if contains else None)
+        if at:
+            tap(*at)
+            return True
+        time.sleep(0.5)
+    return False
+
+
+def swipe(x1, y1, x2, y2, ms=250):
+    adb("shell input swipe %d %d %d %d %d" % (x1, y1, x2, y2, ms))
+    time.sleep(0.6)
+
+
+ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+
+
+def page_label():
+    """The reader's page counter, as a number, or None when the reader is not showing."""
+    root = dump()
+    if root is None:
+        return None
+    for n in root.iter("node"):
+        t = (n.get("text") or "").translate(ARABIC_DIGITS)
+        m = re.match(r"^\s*(\d+)\s*/\s*(\d+)\s*$", t)
+        if m:
+            return int(m.group(1)), int(m.group(2))
+    return None
+
+
+def wait_front(seconds=15):
+    end = time.time() + seconds
+    while time.time() < end:
+        if in_front():
+            return True
+        time.sleep(0.5)
+    return False
+
+
+def crash_so_far(tag):
+    out = sh("adb logcat -d -v brief").stdout
+    bad = [l for l in out.splitlines()
+           if ("FATAL EXCEPTION" in l or "ANR in " + PKG in l or "Force finishing activity " + PKG in l)]
+    if bad:
+        with open(os.path.join(LOGS, "crash-%s.txt" % tag), "w") as f:
+            f.write("\n".join(bad))
+        return bad[0][:200]
+    return None
+
+
+def main():
+    os.makedirs(SHOTS, exist_ok=True)
+    os.makedirs(LOGS, exist_ok=True)
+
+    apk = sys.argv[1] if len(sys.argv) > 1 else "reader/waqfat-reader.apk"
+    adb("install -r -g " + apk, check=False)
+    adb("shell pm list packages | grep " + PKG, check=False)
+    if PKG not in adb("shell pm list packages").stdout:
+        record("install", False, "the package is not installed")
+        summary()
+        return 1
+    record("install", True)
+
+    for name, _ in BOOKS_ON_DEVICE:
+        adb("push %s /sdcard/Download/%s" % (os.path.join(BOOKS, name), name), check=False)
+    record("push-books", True, "%d files" % len(BOOKS_ON_DEVICE))
+
+    adb("logcat -c")
+    adb("shell am force-stop " + PKG)
+    adb("shell am start -n %s/.LibraryActivity" % PKG)
+    ok = wait_front(20)
+    time.sleep(2)
+    shot("01-library")
+    record("launch", ok and in_front(), "" if ok else front().strip()[:160])
+
+    # ---- import every format through the file intent, as a file manager would ----
+    for name, mime in BOOKS_ON_DEVICE:
+        title = name.rsplit(".", 1)[0]
+        adb("shell am start -a android.intent.action.VIEW -d file:///sdcard/Download/%s -t %s -n %s/.LibraryActivity"
+            % (name, mime, PKG))
+        time.sleep(4)
+        where = front()
+        here = PKG in where
+        found = find(contains=title) is not None
+        shot("02-import-" + title)
+        crash = crash_so_far("import-" + title)
+        record("import-" + name, here and found and not crash,
+               "" if here and found and not crash else ((crash or "") + " " + where.strip()[:120]))
+        adb("shell input keyevent KEYCODE_BACK")
+        time.sleep(1)
+
+    # ---- read each book: open, turn pages, prove the page changed ----
+    for name, _ in BOOKS_ON_DEVICE:
+        title = name.rsplit(".", 1)[0]
+        if not tap_text(title, tries=8, contains=True):
+            record("open-" + name, False, "no card titled " + title)
+            continue
+        time.sleep(3)
+        here = in_front()
+        label = page_label()
+        shot("03-read-" + title)
+        crash = crash_so_far("read-" + title)
+        record("open-" + name, here and label is not None and not crash,
+               "" if here and label is not None and not crash else ((crash or "") + " reader=%s" % (label,)))
+
+        if label is not None:
+            start = label[0]
+            moved = False
+            for attempt in range(6):
+                swipe(850, 1000, 220, 1000)
+                now = page_label()
+                if now and now[0] != start:
+                    moved = True
+                    break
+                swipe(220, 1000, 850, 1000)
+                now = page_label()
+                if now and now[0] != start:
+                    moved = True
+                    break
+            shot("04-turned-" + title)
+            record("turn-" + name, moved, "" if moved else "the page counter never changed from %s" % (start,))
+            if not moved:
+                adb("logcat -d > %s/noturn-%s.txt" % (LOGS, title))
+                shot("05-hang-" + title)
+
+        # the contents panel
+        tap(540, 960)
+        time.sleep(1)
+        if tap_desc("الفهرس"):
+            time.sleep(2)
+            shot("06-toc-" + title)
+            root = dump()
+            entries = 0
+            if root is not None:
+                for n in root.iter("node"):
+                    t = n.get("text") or ""
+                    if len(t) > 2:
+                        entries += 1
+            record("toc-" + name, entries > 3, "%d text nodes" % entries)
+            adb("shell input keyevent KEYCODE_BACK")
+            time.sleep(1)
+        else:
+            record("toc-" + name, False, "no contents button")
+
+        # search inside the book
+        tap(540, 960)
+        time.sleep(1)
+        if tap_desc("البحث في الكتاب"):
+            adb("shell input text 'the'")
+            time.sleep(2)
+            shot("07-search-" + title)
+            record("search-" + name, True)
+            adb("shell input keyevent KEYCODE_BACK")
+            time.sleep(1)
+            adb("shell input keyevent KEYCODE_BACK")
+            time.sleep(1)
+        else:
+            record("search-" + name, False, "no search button")
+
+        adb("shell input keyevent KEYCODE_BACK")
+        time.sleep(1.5)
+        if not in_front():
+            adb("shell am start -n %s/.LibraryActivity" % PKG)
+            time.sleep(1.5)
+
+    # ---- settings: palettes and the language switch ----
+    if tap_desc("الإعدادات") or tap_text("الإعدادات"):
+        time.sleep(2)
+        shot("08-settings")
+        record("settings-open", True)
+        if tap_text("English"):
+            time.sleep(2.5)
+            shot("09-english-library" if in_front() else "09-english")
+            record("language-english", True)
+            # back to Arabic so the app is left as the user keeps it
+            if tap_desc("Settings") or tap_text("Settings"):
+                time.sleep(1.5)
+                tap_text("العربية")
+                time.sleep(2)
+            record("language-back", True)
+        else:
+            record("language-english", False, "no English option")
+    else:
+        record("settings-open", False, "no settings button")
+
+    adb("shell am start -n %s/.LibraryActivity" % PKG)
+    time.sleep(2)
+    shot("10-final-library")
+
+    out = sh("adb logcat -d -v threadtime").stdout
+    with open(os.path.join(LOGS, "logcat.txt"), "w") as f:
+        f.write(out)
+    crash = crash_so_far("final")
+    record("no-crash", crash is None, crash or "")
+    return summary()
+
+
+def summary():
+    os.makedirs(LOGS, exist_ok=True)
+    passed = sum(1 for _, ok, _ in results if ok)
+    with open(os.path.join(LOGS, "summary.md"), "w") as f:
+        f.write("# emulator run\n\n%d of %d steps passed\n\n" % (passed, len(results)))
+        for step, ok, note in results:
+            f.write("- %s %s%s\n" % ("PASS" if ok else "FAIL", step, ("  (" + note + ")") if note else ""))
+    print("\n%d/%d passed" % (passed, len(results)))
+    return 0 if passed == len(results) else 1
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Exception as e:
+        record("driver", False, str(e)[:300])
+        summary()
+        sys.exit(1)

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0">
+ <description><title-info><book-title>قصة قصيرة</book-title><lang>ar</lang>
+ <author><first-name>كاتب</first-name><last-name>نموذج</last-name></author>
+ </title-info></description>
+ <body><section><title><p>قصة قصيرة</p></title><p>في مدينةٍ قديمةٍ على ضفة النهر، كان رجلٌ يمشي كلَّ صباحٍ إلى سوقها،
+يحمل دفترًا صغيرًا ويسأل الناس عن حكاياتهم.</p>
+<p>قال له بائع الخبز: «الحكايات لا تُشترى، لكنها تُحكى لمن يستمع».</p>
+<p>فجلس على حجرٍ قرب الباب، وفتح دفتره، وانتظر.</p>
+<p>وجاءته الحكايات واحدةً واحدة: عن بيتٍ هُدم، وعن صديقٍ سافر، وعن شجرةٍ
+ما زالت تقف بعد أن رحل من غرسها.</p>
+<p>وعند الغروب، أغلق الدفتر، وقال: «غدًا أعود».</p></section></body>
+</FictionBook>
