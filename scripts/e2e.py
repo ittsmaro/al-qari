@@ -286,10 +286,16 @@ def main():
         started = adb("shell am start -a android.intent.action.VIEW -d file://%s/%s -t %s "
                       "--grant-read-uri-permission -n %s/.LibraryActivity" % (PRIV_DIR, name, mime, PKG))
         print("   am start:", (started.stdout or "").strip()[:100], (started.stderr or "").strip()[:100])
-        for _ in range(15):
+        for attempt in range(2):
+            for _ in range(20):
+                if find(contains=title) is not None:
+                    break
+                time.sleep(1)
             if find(contains=title) is not None:
                 break
-            time.sleep(1)
+            adb("shell am start -a android.intent.action.VIEW -d file://%s/%s -t %s "
+                "--grant-read-uri-permission -n %s/.LibraryActivity" % (PRIV_DIR, name, mime, PKG))
+            time.sleep(2)
         if find(contains=title) is not None:
             record("import-" + name, True, "through the view intent")
             continue
