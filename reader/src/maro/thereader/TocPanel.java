@@ -97,11 +97,17 @@ public class TocPanel {
             TextView title = Ui.text(a, r.title, (r.level == 0 ? Ui.T2 : Ui.T1) + (r.level == 0 ? 0.5f : 0f),
                     r.level == 0 ? Ui.ink : Ui.ink2, r.level == 0 ? Ui.medium() : Ui.regular());
             title.setMaxLines(2);
+            title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            title.setPadding(0, 0, Ui.dp(a, 16), 0);
             row.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
             TextView pg = Ui.text(a, String.valueOf(r.page + 1), Ui.T1,
                     current ? Ui.primary : Ui.ink2, current ? Ui.semibold() : Ui.regular());
             pg.setTextDirection(View.TEXT_DIRECTION_LTR);
+            pg.setGravity(Gravity.CENTER);
+            pg.setMinWidth(Ui.dp(a, 30));
+            pg.setPadding(Ui.dp(a, 8), 0, 0, 0);
+            pg.setAlpha(current ? 1f : 0.62f);
             row.addView(pg);
             row.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) { if (pick != null) pick.onPick(r); }

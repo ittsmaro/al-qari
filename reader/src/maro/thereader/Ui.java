@@ -84,7 +84,8 @@ public final class Ui {
     public static final float T4 = 22f;   // display, the one big word per screen
 
     public static boolean dark;
-    public static int surface, surface2, surface3, ink, ink2, primary, pcontain, onPcontain, outline, shadow;
+    public static int surface, surface2, surface3, ink, ink2, primary, pcontain, onPcontain, outline, shadow,
+            onPrimary;
 
     private static Typeface reg, med, semi, bold;
     private static float density;
@@ -108,6 +109,7 @@ public final class Ui {
         pcontain = set[6];
         onPcontain = set[7];
         outline = set[8];
+        onPrimary = readable(primary);
         shadow = isDark ? D_SHADOW : L_SHADOW;
         density = c.getResources().getDisplayMetrics().density;
         if (reg == null) {
@@ -176,6 +178,12 @@ public final class Ui {
 
     /** The surface a chrome bar or a sheet sits on: one tonal step above the page, rounded
      *  on the edge that faces the book, with elevation doing the separation. */
+    /** Black or white, whichever a person can actually read on this fill. */
+    public static int readable(int fill) {
+        double l = 0.2126 * ((fill >> 16) & 0xff) + 0.7152 * ((fill >> 8) & 0xff) + 0.0722 * (fill & 0xff);
+        return l > 150 ? 0xFF14140F : 0xFFFFFFFF;
+    }
+
     public static GradientDrawable sheet(int fill, float radius, boolean roundTop) {
         return roundTop
                 ? round4(fill, radius, radius, 0, 0)

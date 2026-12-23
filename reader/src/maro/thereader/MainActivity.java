@@ -431,7 +431,7 @@ public class MainActivity extends Activity
         topWrap.setOrientation(LinearLayout.VERTICAL);
         topWrap.addView(top, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
-        topWrap.setBackground(Ui.sheet(Ui.surface2, Ui.dp(18), false));
+        topWrap.setBackground(Ui.sheet(Ui.surface2, Ui.dp(18), true));
         topWrap.setElevation(Ui.dp(7));
         FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT);

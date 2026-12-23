@@ -352,8 +352,9 @@ public class LibraryActivity extends Activity {
         boolean noHit = query.length() > 0;
         ImageView ic = new ImageView(this);
         ic.setImageResource(noHit ? R.drawable.ic_search : R.drawable.ic_book_open);
-        ic.setColorFilter(Ui.withAlpha(Ui.ink2, 110));
-        box.addView(ic, new LinearLayout.LayoutParams(Ui.dp(52), Ui.dp(52)));
+        ic.setColorFilter(noHit ? Ui.withAlpha(Ui.ink2, 120) : Ui.primary);
+        ic.setAlpha(noHit ? 1f : 0.9f);
+        box.addView(ic, new LinearLayout.LayoutParams(Ui.dp(64), Ui.dp(64)));
         TextView t = Ui.text(this, noHit ? L.t("لا نتائج") : L.t("المكتبة فاضية"), Ui.T3, Ui.ink, Ui.semibold());
         t.setGravity(Gravity.CENTER);
         t.setPadding(0, Ui.dp(16), 0, 0);
@@ -366,10 +367,11 @@ public class LibraryActivity extends Activity {
         s.setPadding(0, Ui.dp(8), 0, 0);
         box.addView(s);
         if (!noHit) {
-            TextView btn = Ui.text(this, L.t("أضف كتابًا"), Ui.T2, Ui.onPcontain, Ui.semibold());
+            TextView btn = Ui.text(this, L.t("أضف كتابًا"), Ui.T2, Ui.onPrimary, Ui.semibold());
             btn.setGravity(Gravity.CENTER);
-            btn.setPadding(Ui.dp(26), Ui.dp(13), Ui.dp(26), Ui.dp(13));
-            btn.setBackground(Ui.ripple(Ui.pcontain, Ui.dp(24), Ui.withAlpha(Ui.onPcontain, 40), 0, 0));
+            btn.setPadding(Ui.dp(30), Ui.dp(15), Ui.dp(30), Ui.dp(15));
+            btn.setBackground(Ui.ripple(Ui.primary, Ui.dp(26), Ui.withAlpha(Ui.onPrimary, 60), 0, 0));
+            btn.setElevation(Ui.dp(2));
             btn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { pickBook(); } });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
