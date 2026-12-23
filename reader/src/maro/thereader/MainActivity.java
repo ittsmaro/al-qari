@@ -263,8 +263,10 @@ public class MainActivity extends Activity
         if (session == null) return;
         DisplayMetrics dm = getResources().getDisplayMetrics();
         int m = Ui.dp(this, prefs.margin);
+        int inset = Ui.dp(this, 30);           // the bars sit over this strip, never over a line
         int w = Math.max(120, dm.widthPixels - 2 * m);
-        int h = Math.max(120, dm.heightPixels - 2 * m);
+        int h = Math.max(120, dm.heightPixels - 2 * m - 2 * inset);
+        if (textView != null) textView.setVerticalInset(inset);
         boolean first = !textStarted;
         if (!first && w == pagW && h == pagH && prefs.textSize == pagSize && m == pagMargin) return;
         pagW = w;
@@ -429,7 +431,7 @@ public class MainActivity extends Activity
         topWrap.setOrientation(LinearLayout.VERTICAL);
         topWrap.addView(top, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
-        topWrap.setBackground(Ui.sheet(Ui.withAlpha(Ui.surface2, 250), Ui.dp(18), false));
+        topWrap.setBackground(Ui.sheet(Ui.surface2, Ui.dp(18), false));
         topWrap.setElevation(Ui.dp(7));
         FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT);
@@ -441,7 +443,7 @@ public class MainActivity extends Activity
         bottom.setOrientation(LinearLayout.VERTICAL);
         bottom.setLayoutDirection(Ui.dir());
         bottom.setPadding(Ui.dp(12), Ui.dp(12), Ui.dp(12), Ui.dp(10));
-        bottom.setBackground(Ui.sheet(Ui.withAlpha(Ui.surface2, 250), Ui.dp(18), true));
+        bottom.setBackground(Ui.sheet(Ui.surface2, Ui.dp(18), true));
         bottom.setElevation(Ui.dp(7));
 
         scrubber = new Scrubber(this);

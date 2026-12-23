@@ -339,18 +339,18 @@ def main():
         elif label is not None:
             start = label[0]
             moved = False
-            for attempt in range(6):
-                swipe(850, 1000, 220, 1000)
-                reveal()
-                now = page_label()
-                if now and now[0] != start:
-                    moved = True
-                    break
-                swipe(220, 1000, 850, 1000)
-                reveal()
-                now = page_label()
-                if now and now[0] != start:
-                    moved = True
+            # a book may turn sideways or up and down, and either direction may be the one
+            gestures = [(850, 1000, 220, 1000), (220, 1000, 850, 1000),
+                        (540, 1400, 540, 600), (540, 600, 540, 1400)]
+            for attempt in range(2):
+                for g in gestures:
+                    swipe(*g)
+                    reveal()
+                    now = page_label()
+                    if now and now[0] != start:
+                        moved = True
+                        break
+                if moved:
                     break
             shot("04-turned-" + name.rsplit(".", 1)[0])
             record("turn-" + name, moved, "" if moved else "the page counter never changed from %s" % (start,))

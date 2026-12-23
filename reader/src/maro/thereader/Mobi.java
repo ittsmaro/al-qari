@@ -66,7 +66,7 @@ public class Mobi {
         for (int i = 0; i < parts.size(); i++) {
             String chunk = tidy(parts.get(i));
             String name = heading(chunk);
-            CharSequence sp = Epub.convert(chunk, null);
+            CharSequence sp = tidyLines(Epub.convert(chunk, null));
             if (sp == null || sp.toString().trim().length() == 0) continue;
             int index = TextBook.addChapter(b, name, "", sp);
             if (name.length() > 0) {
@@ -286,6 +286,28 @@ public class Mobi {
             }
         }
         return "";
+    }
+
+    /** Drops the paragraphs that hold nothing but a full stop left behind by a removed link. */
+    private static CharSequence tidyLines(CharSequence in) {
+        if (in == null) return "";
+        String all = in.toString();
+        android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder(in);
+        int i = 0;
+        while (i < b.length()) {
+            int nl = all.indexOf('\n', i);
+            int end = nl < 0 ? all.length() : nl;
+            String line = all.substring(i, end).trim();
+            boolean empty = line.length() == 0;
+            boolean stray = !empty && line.length() <= 3 && line.replaceAll("[\\p{Punct}\\s،؛؟…«»\"']", "").length() == 0;
+            if ((empty || stray) && nl >= 0) {
+                b.delete(i, Math.min(b.length(), nl + 1));
+                all = all.substring(0, i) + all.substring(Math.min(all.length(), nl + 1));
+            } else {
+                i = end + 1;
+            }
+        }
+        return b;
     }
 
     private static String unescape(String s) {

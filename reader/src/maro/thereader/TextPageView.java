@@ -150,6 +150,15 @@ public class TextPageView extends View {
         }
     }
 
+    /** Room kept free at the top and the bottom for the chrome bars, so no line hides behind them. */
+    private int insetV = 0;
+
+    public void setVerticalInset(int px) {
+        if (insetV == px) return;
+        insetV = px;
+        invalidate();
+    }
+
     /** The link under a touch, or null. Checked before the tap zones, so a link inside the
      *  text is always reachable. */
     private String linkAt(float x, float y) {
@@ -159,7 +168,7 @@ public class TextPageView extends View {
             StaticLayout sl = session.layout(chapter);
             if (sl == null) return null;
             int m = session.margin();
-            float yy = y - m + sl.getLineTop(session.firstLine(index));
+            float yy = y - m - insetV + sl.getLineTop(session.firstLine(index));
             if (yy < 0) return null;
             int line = sl.getLineForVertical((int) yy);
             float xx = x - m;
@@ -219,8 +228,8 @@ public class TextPageView extends View {
         int save = alpha < 0.999f
                 ? c.saveLayerAlpha(0, 0, getWidth(), getHeight(), (int) (Math.max(0f, Math.min(1f, alpha)) * 255))
                 : c.save();
-        c.clipRect(m + dx, m + dy, getWidth() - m + dx, getHeight() - m + dy);
-        c.translate(m + dx, m + dy - sl.getLineTop(first));
+        c.clipRect(m + dx, m + insetV + dy, getWidth() - m + dx, getHeight() - m - insetV + dy);
+        c.translate(m + dx, m + insetV + dy - sl.getLineTop(first));
         sl.draw(c);
         c.restoreToCount(save);
 
@@ -233,7 +242,7 @@ public class TextPageView extends View {
     /** Where the text block sits, for the container transform. */
     public RectF pageRect() {
         int m = session == null ? 0 : session.margin();
-        rect.set(m, m, getWidth() - m, getHeight() - m);
+        rect.set(m, m + insetV, getWidth() - m, getHeight() - m - insetV);
         return rect;
     }
 }
