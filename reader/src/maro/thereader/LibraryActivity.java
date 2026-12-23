@@ -1,0 +1,574 @@
+package maro.thereader;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.util.List;
+
+/** Home: the shelf of books, what you were reading, and the way into everything else. */
+public class LibraryActivity extends Activity {
+
+    private static final int REQ_PDF = 100, REQ_INDEX = 101;
+
+    private Prefs prefs;
+    private boolean appliedDark;
+    private FrameLayout root;
+    private LinearLayout content;
+    private TextView countLabel;
+    private boolean exitArmed;
+    private String pendingIndexId;
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        if (b != null) pendingIndexId = b.getString("pendingIndexId");
+        prefs = Prefs.get(this);
+        appliedDark = prefs.isDark(this);
+        Ui.init(this, appliedDark);
+        setContentView(build());
+        Ui.applySystemBars(this);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (appliedDark != prefs.isDark(this)) { recreate(); return; }
+        Ui.applySystemBars(this);
+        refresh();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putString("pendingIndexId", pendingIndexId);
+    }
+
+    // ------------------------------------------------------------------ ui
+
+    private View build() {
+        root = new FrameLayout(this);
+        root.setBackgroundColor(Ui.surface);
+        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+
+        ScrollView sc = new ScrollView(this);
+        sc.setFillViewport(true);
+        sc.setClipToPadding(false);
+        content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        content.setPadding(Ui.dp(16), Ui.dp(8), Ui.dp(16), Ui.dp(40));
+        sc.addView(content, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT));
+        root.addView(sc, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT));
+        return root;
+    }
+
+    private void refresh() {
+        content.removeAllViews();
+        content.addView(header());
+
+        Book recent = Library.get(this).mostRecent();
+        if (recent != null) {
+            content.addView(sectionLabel("متابعة القراءة"));
+            content.addView(continueCard(recent));
+        }
+
+        List<Book> books = Library.get(this).sorted(prefs.sort);
+        if (books.isEmpty()) {
+            content.addView(emptyState());
+            return;
+        }
+
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView t = Ui.text(this, "كتبك", Ui.T3, Ui.ink, Ui.bold());
+        titleRow.addView(t, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        countLabel = Ui.text(this, arabicCount(books.size()), Ui.T1, Ui.ink2, Ui.medium());
+        titleRow.addView(countLabel);
+        LinearLayout.LayoutParams trp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        trp.topMargin = Ui.dp(17);
+        trp.bottomMargin = Ui.dp(10);
+        content.addView(titleRow, trp);
+
+        LinearLayout row = null;
+        for (int i = 0; i < books.size(); i++) {
+            if (i % 2 == 0) {
+                row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+                content.addView(row, new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            }
+            View card = bookCard(books.get(i));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            lp.bottomMargin = Ui.dp(14);
+            if (i % 2 == 0) lp.leftMargin = Ui.dp(7); else lp.rightMargin = Ui.dp(7);
+            row.addView(card, lp);
+        }
+        if (books.size() % 2 == 1) {
+            View filler = new View(this);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, 1, 1f);
+            lp.leftMargin = Ui.dp(7);
+            row.addView(filler, lp);
+        }
+    }
+
+    private View header() {
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setPadding(0, Ui.dp(10), 0, Ui.dp(4));
+
+        TextView title = Ui.text(this, "القارئ", Ui.T4, Ui.ink, Ui.bold());
+        head.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        ImageView marks = Ui.iconButton(this, R.drawable.ic_bookmark_line, Ui.ink, 44);
+        marks.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                startActivity(new Intent(LibraryActivity.this, BookmarksActivity.class));
+                Ui.pushIn(LibraryActivity.this);
+            }
+        });
+        marks.setContentDescription("المحفوظ");
+        head.addView(marks);
+
+        ImageView sort = Ui.iconButton(this, R.drawable.ic_sort, Ui.ink, 44);
+        sort.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { sortSheet(); }
+        });
+        sort.setContentDescription("ترتيب المكتبة");
+        head.addView(sort);
+
+        ImageView set = Ui.iconButton(this, R.drawable.ic_settings, Ui.ink, 44);
+        set.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                startActivity(new Intent(LibraryActivity.this, SettingsActivity.class));
+                Ui.pushIn(LibraryActivity.this);
+            }
+        });
+        set.setContentDescription("الإعدادات");
+        head.addView(set);
+
+        ImageView add = Ui.iconButton(this, R.drawable.ic_add, Ui.primary, 44);
+        add.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { pickPdf(); }
+        });
+        add.setContentDescription("أضف كتابًا");
+        head.addView(add);
+        return head;
+    }
+
+    private View sectionLabel(String s) {
+        TextView t = Ui.text(this, s, Ui.T1, Ui.ink2, Ui.semibold());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = Ui.dp(16);
+        lp.bottomMargin = Ui.dp(8);
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    private View continueCard(final Book b) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(Ui.dp(12), Ui.dp(10), Ui.dp(12), Ui.dp(10));
+        card.setBackground(Ui.ripple(Ui.surface2, Ui.dp(18), Ui.withAlpha(Ui.primary, 26), 0, 0));
+        card.setElevation(Ui.dp(2));
+        card.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { openAt(b, b.lastPage); }
+        });
+
+        FrameLayout coverBox = new FrameLayout(this);
+        coverBox.addView(coverView(b, Ui.dp(53), Ui.dp(75)), new FrameLayout.LayoutParams(
+                Ui.dp(53), Ui.dp(75), Gravity.CENTER));
+        card.addView(coverBox, new LinearLayout.LayoutParams(Ui.dp(53), Ui.dp(75)));
+
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(Ui.dp(14), 0, Ui.dp(12), 0);
+        TextView title = Ui.text(this, b.title, Ui.T3, Ui.ink, Ui.semibold());
+        title.setMaxLines(2);
+        col.addView(title);
+        if (b.author.length() > 0) {
+            TextView au = Ui.text(this, b.author, Ui.T1, Ui.ink2, Ui.regular());
+            au.setPadding(0, Ui.dp(3), 0, 0);
+            col.addView(au);
+        }
+        TextView page = Ui.text(this, "صفحة " + (b.lastPage + 1) + " من " + b.pages,
+                Ui.T1, Ui.primary, Ui.semibold());
+        page.setPadding(0, Ui.dp(8), 0, Ui.dp(6));
+        col.addView(page);
+        col.addView(progressBar(b, Ui.dp(3)));
+        card.addView(col, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        ImageView go = new ImageView(this);
+        go.setImageResource(R.drawable.ic_chevron_left);
+        go.setColorFilter(Ui.ink2);
+        card.addView(go, new LinearLayout.LayoutParams(Ui.dp(20), Ui.dp(20)));
+        return card;
+    }
+
+    private View emptyState() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(0, Ui.dp(70), 0, 0);
+
+        ImageView ic = new ImageView(this);
+        ic.setImageResource(R.drawable.ic_book_open);
+        ic.setColorFilter(Ui.withAlpha(Ui.ink2, 110));
+        box.addView(ic, new LinearLayout.LayoutParams(Ui.dp(56), Ui.dp(56)));
+        TextView t = Ui.text(this, "المكتبة فاضية", Ui.T3, Ui.ink, Ui.semibold());
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, Ui.dp(16), 0, 0);
+        box.addView(t);
+        TextView s = Ui.text(this, "أضف كتابك الأول بصيغة PDF،\nوسيبقى في التطبيق مع علاماتك وصفحتك.",
+                Ui.T2, Ui.ink2, Ui.regular());
+        s.setGravity(Gravity.CENTER);
+        s.setPadding(0, Ui.dp(8), 0, 0);
+        box.addView(s);
+        TextView btn = Ui.text(this, "أضف كتابًا", Ui.T2, Ui.onPcontain, Ui.semibold());
+        btn.setGravity(Gravity.CENTER);
+        btn.setPadding(Ui.dp(26), Ui.dp(13), Ui.dp(26), Ui.dp(13));
+        btn.setBackground(Ui.ripple(Ui.pcontain, Ui.dp(24), Ui.withAlpha(Ui.onPcontain, 40), 0, 0));
+        btn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { pickPdf(); } });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = Ui.dp(22);
+        box.addView(btn, lp);
+        return box;
+    }
+
+    private View bookCard(final Book b) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        card.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { open(b); }
+        });
+
+        int cardW = (getResources().getDisplayMetrics().widthPixels - Ui.dp(32 + 14)) / 2;
+        int coverH = cardW * 10 / 7;
+        FrameLayout coverBox = new FrameLayout(this);
+        coverBox.addView(coverView(b, cardW, coverH),
+                new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT));
+        card.addView(coverBox, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, coverH));
+
+        ImageView more = new ImageView(this);
+        more.setImageResource(R.drawable.ic_more);
+        more.setColorFilter(Ui.ink);
+        more.setElevation(Ui.dp(4));
+        more.setBackground(Ui.ripple(Ui.surface2, Ui.dp(16), Ui.withAlpha(Ui.primary, 36), 0, 0));
+        more.setContentDescription("خيارات «" + b.title + "»");
+        more.setPadding(Ui.dp(6), Ui.dp(6), Ui.dp(6), Ui.dp(6));
+        more.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { bookSheet(b); }
+        });
+        FrameLayout.LayoutParams mlp = new FrameLayout.LayoutParams(Ui.dp(34), Ui.dp(34));
+        mlp.gravity = Gravity.TOP | Gravity.LEFT;
+        mlp.topMargin = Ui.dp(4);
+        mlp.leftMargin = Ui.dp(4);
+        coverBox.addView(more, mlp);
+
+        TextView title = Ui.text(this, b.title, Ui.T2, Ui.ink, Ui.medium());
+        title.setLines(2);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        tlp.topMargin = Ui.dp(8);
+        card.addView(title, tlp);
+
+        LinearLayout meta = new LinearLayout(this);
+        meta.setOrientation(LinearLayout.HORIZONTAL);
+        meta.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        meta.setGravity(Gravity.CENTER_VERTICAL);
+        TextView pct = Ui.text(this, Math.round(b.progress() * 100) + "%", Ui.T1, Ui.ink2, Ui.medium());
+        pct.setTextDirection(View.TEXT_DIRECTION_LTR);
+        meta.addView(pct);
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(0, Ui.dp(3), 1f);
+        plp.rightMargin = Ui.dp(8);
+        View bar = progressBar(b, Ui.dp(3));
+        meta.addView(bar, plp);
+        LinearLayout.LayoutParams mlp2 = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        mlp2.topMargin = Ui.dp(6);
+        card.addView(meta, mlp2);
+        return card;
+    }
+
+    private View progressBar(final Book b, final int h) {
+        FrameLayout track = new FrameLayout(this);
+        View bg = new View(this);
+        bg.setBackground(Ui.round(Ui.withAlpha(Ui.outline, 170), h, 0, 0));
+        track.addView(bg, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, h));
+        final View fill = new View(this);
+        fill.setBackground(Ui.round(Ui.accent(b.color), h, 0, 0));
+        final FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(0, h);
+        flp.gravity = Gravity.RIGHT;
+        track.addView(fill, flp);
+        track.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            public void onLayoutChange(View v, int l, int t, int r, int bt, int ol, int ot, int orb, int ob) {
+                int w = Math.round(v.getWidth() * b.progress());
+                if (flp.width != w) { flp.width = w; fill.setLayoutParams(flp); }
+            }
+        });
+        return track;
+    }
+
+    private View coverView(Book b, int w, int h) {
+        FrameLayout box = new FrameLayout(this);
+        ImageView img = new ImageView(this);
+        img.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        Bitmap bmp = null;
+        try { bmp = BitmapFactory.decodeFile(Library.get(this).cover(b).getAbsolutePath()); } catch (Throwable ignored) {}
+        if (bmp != null) {
+            img.setImageBitmap(bmp);
+            if (appliedDark) img.setColorFilter(new android.graphics.LightingColorFilter(0xFFA6A6A6, 0));
+        }
+        else img.setBackground(Ui.round(Ui.withAlpha(Ui.accent(b.color), 60), Ui.dp(6), 0, 0));
+        img.setClipToOutline(true);
+        img.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            public void getOutline(View v, android.graphics.Outline o) {
+                o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), Ui.dp(6));
+            }
+        });
+        box.addView(img, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT));
+        if (bmp == null) {
+            TextView letter = Ui.text(this, b.title.isEmpty() ? "؟" : b.title.substring(0, 1),
+                    Ui.T4, Ui.accent(b.color), Ui.bold());
+            letter.setGravity(Gravity.CENTER);
+            box.addView(letter, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT));
+        }
+        View stripe = new View(this);
+        stripe.setBackgroundColor(Ui.accent(b.color));
+        box.addView(stripe, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, Ui.dp(1), Gravity.BOTTOM));
+        box.setOutlineProvider(img.getOutlineProvider());
+        box.setClipToOutline(true);
+        box.setElevation(Ui.dp(3));
+        return box;
+    }
+
+    // ------------------------------------------------------------------ actions
+
+    private void open(Book b) {
+        openAt(b, prefs.autoResume ? b.lastPage : 0);
+    }
+
+    private void openAt(Book b, int page) {
+        Intent i = new Intent(this, MainActivity.class);
+        i.putExtra("book", b.id);
+        i.putExtra("page", page);
+        startActivity(i);
+        Ui.pushIn(this);
+    }
+
+    private void pickPdf() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("application/pdf");
+        try {
+            startActivityForResult(i, REQ_PDF);
+        } catch (Throwable t) {
+            Snack.show(root, "لا يوجد تطبيق لاختيار الملفات", null, null, 40);
+        }
+    }
+
+    private void pickIndex(Book b) {
+        pendingIndexId = b.id;
+        IndexFlow.pick(this, b);
+    }
+
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (res != RESULT_OK || data == null || data.getData() == null) return;
+        Uri uri = data.getData();
+        if (req == REQ_PDF) {
+            Snack.show(root, "جارٍ استيراد الكتاب…", null, null, 40);
+            Import.book(this, uri, new Import.Done() {
+                public void ok(Book b) { if (!isDestroyed()) { refresh(); Snack.show(root, "في المكتبة: " + b.title, null, null, 40); } }
+                public void fail(String message) { if (!isDestroyed()) Snack.show(root, message, null, null, 40); }
+            });
+        } else if (req == REQ_INDEX && pendingIndexId != null) {
+            final Book book = Library.get(this).byId(pendingIndexId);
+            pendingIndexId = null;
+            if (book != null) IndexFlow.accept(this, book, uri, new Runnable() {
+                public void run() { refresh(); }
+            });
+        }
+    }
+
+    private void bookSheet(final Book b) {
+        final Dialog d = new Dialog(this);
+        d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setPadding(Ui.dp(20), Ui.dp(16), Ui.dp(20), Ui.dp(18));
+        box.setBackground(Ui.round4(Ui.surface2, Ui.dp(22), Ui.dp(22), 0, 0));
+
+        TextView t = Ui.text(this, b.title, Ui.T3, Ui.ink, Ui.bold());
+        t.setMaxLines(2);
+        box.addView(t);
+        TextView sub = Ui.text(this, b.pages + " صفحة" + (b.author.length() > 0 ? " · " + b.author : ""),
+                Ui.T1, Ui.ink2, Ui.regular());
+        sub.setPadding(0, Ui.dp(4), 0, Ui.dp(14));
+        box.addView(sub);
+
+        box.addView(sheetRow(d, "فتح", new Runnable() { public void run() { open(b); } }));
+        box.addView(sheetRow(d, IndexFile.of(this, b) == null ? "استيراد فهرس" : "استبدال الفهرس",
+                new Runnable() { public void run() { pickIndex(b); } }));
+        box.addView(sheetRow(d, "إزالة من المكتبة", new Runnable() {
+            public void run() { confirmRemove(b); }
+        }));
+
+        d.setContentView(box);
+        if (d.getWindow() != null) {
+            d.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            d.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            d.getWindow().setGravity(Gravity.BOTTOM);
+        }
+        d.show();
+    }
+
+    private View sheetRow(final Dialog d, String label, final Runnable action) {
+        TextView t = Ui.text(this, label, Ui.T2, Ui.ink, Ui.medium());
+        t.setPadding(Ui.dp(4), Ui.dp(14), Ui.dp(4), Ui.dp(14));
+        t.setBackground(Ui.ripple(0x00000000, Ui.dp(12), Ui.withAlpha(Ui.primary, 30), 0, 0));
+        t.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                d.dismiss();
+                action.run();
+            }
+        });
+        return t;
+    }
+
+    private void confirmRemove(final Book b) {
+        message("إزالة «" + b.title + "»؟",
+                "سيُحذف الكتاب من المكتبة مع فهرسه وعلاماته. لا يمكن التراجع.",
+                "أزل الكتاب", new Runnable() {
+                    public void run() {
+                        Library.get(LibraryActivity.this).remove(b);
+                        refresh();
+                        Snack.show(root, "أُزيل «" + b.title + "»", null, null, 40);
+                    }
+                });
+    }
+
+    private void sortSheet() {
+        final String[] names = {"الأحدث قراءة", "الاسم", "التقدم في القراءة"};
+        final Dialog d = new Dialog(this);
+        d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setPadding(Ui.dp(20), Ui.dp(16), Ui.dp(20), Ui.dp(18));
+        box.setBackground(Ui.round4(Ui.surface2, Ui.dp(22), Ui.dp(22), 0, 0));
+        TextView t = Ui.text(this, "ترتيب المكتبة", Ui.T3, Ui.ink, Ui.bold());
+        t.setPadding(0, 0, 0, Ui.dp(10));
+        box.addView(t);
+        for (int i = 0; i < names.length; i++) {
+            final int mode = i;
+            TextView row = Ui.text(this, names[i], Ui.T2,
+                    prefs.sort == i ? Ui.primary : Ui.ink, Ui.medium());
+            row.setPadding(Ui.dp(4), Ui.dp(13), Ui.dp(4), Ui.dp(13));
+            row.setBackground(Ui.ripple(0x00000000, Ui.dp(12), Ui.withAlpha(Ui.primary, 30), 0, 0));
+            row.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) {
+                    prefs.sort = mode;
+                    prefs.save(LibraryActivity.this);
+                    d.dismiss();
+                    refresh();
+                }
+            });
+            box.addView(row);
+        }
+        d.setContentView(box);
+        if (d.getWindow() != null) {
+            d.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            d.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            d.getWindow().setGravity(Gravity.BOTTOM);
+        }
+        d.show();
+    }
+
+    /** A short dialog with one sentence and up to two choices. */
+    private void message(String title, String body, String action, final Runnable then) {
+        final Dialog d = new Dialog(this);
+        d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setPadding(Ui.dp(22), Ui.dp(20), Ui.dp(22), Ui.dp(14));
+        box.setBackground(Ui.round(Ui.surface2, Ui.dp(20), 0, 0));
+        box.addView(Ui.text(this, title, Ui.T3, Ui.ink, Ui.semibold()));
+        TextView b = Ui.text(this, body, Ui.T2, Ui.ink2, Ui.regular());
+        b.setPadding(0, Ui.dp(8), 0, Ui.dp(16));
+        box.addView(b);
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        actions.setGravity(Gravity.CENTER_VERTICAL);
+        TextView cancel = Ui.text(this, "إلغاء", Ui.T2, Ui.ink2, Ui.medium());
+        cancel.setPadding(Ui.dp(16), Ui.dp(10), Ui.dp(16), Ui.dp(10));
+        cancel.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { d.dismiss(); } });
+        actions.addView(cancel);
+        View sp = new View(this);
+        actions.addView(sp, new LinearLayout.LayoutParams(0, 1, 1f));
+        if (action != null) {
+            TextView ok = Ui.text(this, action, Ui.T2, Ui.primary, Ui.semibold());
+            ok.setPadding(Ui.dp(16), Ui.dp(10), Ui.dp(16), Ui.dp(10));
+            ok.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) { d.dismiss(); if (then != null) then.run(); }
+            });
+            actions.addView(ok);
+        }
+        box.addView(actions);
+        d.setContentView(box);
+        if (d.getWindow() != null) {
+            d.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            d.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            d.getWindow().setGravity(Gravity.CENTER);
+        }
+        d.show();
+    }
+
+    private static String arabicCount(int n) {
+        return n == 1 ? "كتاب واحد" : (n == 2 ? "كتابان" : n + " كتب");
+    }
+
+    @Override public void onBackPressed() {
+        if (exitArmed) { finish(); return; }
+        exitArmed = true;
+        Snack.show(root, "اضغط رجوع مرة أخرى للخروج", null, null, 40);
+        new android.os.Handler(getMainLooper()).postDelayed(new Runnable() {
+            public void run() { exitArmed = false; }
+        }, 2200);
+    }
+}

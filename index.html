@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>القارئ — قارئ كتب PDF عربي</title>
+<meta name="description" content="القارئ: قارئ كتب PDF عربي يعمل دون إنترنت. مكتبتك في جهازك، وفهرس وإشارات وملاحظات لكل كتاب.">
+<meta name="theme-color" content="#F4EFE5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101512" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #F4EFE5;
+    --ink: #1C2A23;
+    --muted: #6E786F;
+    --accent: #2E5F49;
+    --hairline: #E3DBCB;
+    --btn-ink: #F6F2E8;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #101512;
+      --ink: #EFEAE0;
+      --muted: #8C948D;
+      --accent: #8FC0A9;
+      --hairline: #222A25;
+      --btn-ink: #0D1210;
+      color-scheme: dark;
+    }
+  }
+  html[data-theme="dark"] {
+    --page: #101512; --ink: #EFEAE0; --muted: #8C948D; --accent: #8FC0A9;
+    --hairline: #222A25; --btn-ink: #0D1210; color-scheme: dark;
+  }
+  html[data-theme="light"] {
+    --page: #F4EFE5; --ink: #1C2A23; --muted: #6E786F; --accent: #2E5F49;
+    --hairline: #E3DBCB; --btn-ink: #F6F2E8; color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--page); color: var(--ink); }
+  body {
+    font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 24px;
+  }
+  main { width: 100%; max-width: 560px; padding: 88px 0 48px; flex: 1; }
+  .mark { width: 56px; height: 56px; border-radius: 14px; margin-bottom: 28px; display: block; }
+  h1 { font-size: 34px; font-weight: 600; letter-spacing: -0.5px; margin: 0 0 14px; }
+  .lede { font-size: 18px; font-weight: 400; line-height: 1.7; color: var(--muted); margin: 0 0 40px; }
+  .get {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--ink); color: var(--page);
+    text-decoration: none; font-weight: 500; font-size: 16px;
+    padding: 16px 26px; border-radius: 40px;
+    transition: transform 220ms cubic-bezier(.22,.9,.3,1);
+  }
+  .get:active { transform: scale(.97); }
+  .meta { margin-top: 14px; font-size: 13px; color: var(--muted); }
+  h2 { font-size: 13px; font-weight: 500; letter-spacing: .04em; color: var(--muted); margin: 56px 0 16px; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { font-size: 16px; line-height: 1.7; padding: 14px 0; border-bottom: 1px solid var(--hairline); }
+  li:last-child { border-bottom: 0; }
+  li b { font-weight: 600; }
+  footer {
+    width: 100%; max-width: 560px; padding: 28px 0 40px;
+    display: flex; gap: 20px; align-items: center; flex-wrap: wrap;
+    font-size: 13px; color: var(--muted);
+    border-top: 1px solid var(--hairline);
+  }
+  footer a { color: var(--muted); text-decoration: none; }
+  footer a:hover { color: var(--ink); }
+  .tog { background: none; border: 0; color: var(--muted); font: inherit; cursor: pointer; padding: 6px 10px; border-radius: 20px; }
+  .tog:hover { color: var(--ink); }
+  #theme { margin-inline-start: auto; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <img class="mark" src="icon.svg" alt="" aria-hidden="true">
+
+  <div id="ar">
+    <h1>القارئ</h1>
+    <p class="lede">قارئ كتب PDF عربي. مكتبتك في جهازك، ولكل كتاب فهرسه وإشاراته وملاحظاتك.</p>
+    <a class="get" id="dl-ar" href="https://github.com/ittsmaro/al-qari/releases/latest/download/al-qari-2.1.apk">حمّل النسخة <span>2.1</span></a>
+    <p class="meta">APK · أندرويد ٨ وأحدث · ٥٠٣ كيلوبايت · الإصدار ٢٫١</p>
+
+    <h2>ما في التطبيق</h2>
+    <ul>
+      <li><b>مكتبتك.</b> استورد كتب PDF فتُحفظ في التطبيق مع غلافها وتقدّم قراءتك فيها، ورتّبها حسب الأحدث قراءة أو الاسم أو التقدم.</li>
+      <li><b>فهرس لكل كتاب.</b> استورد ملف فهرس منفصلًا، ويُربط بالكتاب من بصمته، وتستبدله متى شئت دون أن يتأثر الكتاب.</li>
+      <li><b>إشارات وملاحظات.</b> احفظ صفحتك بإشارة، واكتب ملاحظة على أي صفحة، وارجع إلى كل ذلك من شاشة المحفوظ.</li>
+      <li><b>قراءة مريحة.</b> مظهر فاتح أو غامق أو حسب النظام، ومظهر كتاب ليلي، وسطوع للشاشة، وإبقاء الشاشة مضاءة أثناء القراءة، ومتابعة من آخر صفحة، وحركة تقليب: انزلاق أو تلاشي أو بلا حركة.</li>
+      <li><b>بلا صلاحيات ولا إنترنت.</b> التطبيق لا يطلب أي إذن، ويعمل كاملًا دون اتصال.</li>
+    </ul>
+  </div>
+
+  <div id="en" hidden>
+    <h1>Al-Qari</h1>
+    <p class="lede">An Arabic PDF reader. Your library lives on your device, and every book keeps its own index, bookmarks and notes.</p>
+    <a class="get" href="https://github.com/ittsmaro/al-qari/releases/latest/download/al-qari-2.1.apk">Download <span>2.1</span></a>
+    <p class="meta">APK · Android 8 and up · 503 KB · version 2.1</p>
+
+    <h2>What is in the app</h2>
+    <ul>
+      <li><b>Your library.</b> Import PDF books and they stay in the app with their cover and your reading progress; sort by recently read, name or progress.</li>
+      <li><b>An index per book.</b> Import a separate index file; it binds to the book by its fingerprint and can be replaced at any time without touching the book.</li>
+      <li><b>Bookmarks and notes.</b> Save your page with a bookmark, write a note on any page, and find both on the saved screen.</li>
+      <li><b>Comfortable reading.</b> Light, dark or system theme, a night book theme, screen brightness, keep the screen awake while reading, continue from the last page, and page-turn motion: slide, fade or none.</li>
+      <li><b>No permissions, no internet.</b> The app asks for no permission at all and works fully offline.</li>
+    </ul>
+  </div>
+</main>
+
+<footer>
+  <a id="src" href="https://github.com/ittsmaro/al-qari">المصدر</a>
+  <a id="all" href="https://github.com/ittsmaro/al-qari/releases">كل النسخ</a>
+  <button class="tog" id="lang">English</button>
+  <button class="tog" id="theme">الوضع</button>
+</footer>
+
+<script>
+  (function () {
+    var ar = document.getElementById('ar');
+    var en = document.getElementById('en');
+    var langBtn = document.getElementById('lang');
+    var themeBtn = document.getElementById('theme');
+
+    function applyLang(lang) {
+      var isAr = lang === 'ar';
+      ar.hidden = !isAr;
+      en.hidden = isAr;
+      document.documentElement.lang = isAr ? 'ar' : 'en';
+      document.documentElement.dir = isAr ? 'rtl' : 'ltr';
+      langBtn.textContent = isAr ? 'English' : 'العربية';
+      document.getElementById('src').textContent = isAr ? 'المصدر' : 'Source';
+      document.getElementById('all').textContent = isAr ? 'كل النسخ' : 'All versions';
+      themeBtn.textContent = isAr ? 'الوضع' : 'Theme';
+      try { localStorage.setItem('qari-lang', lang); } catch (e) {}
+    }
+
+    function applyTheme(mode) {
+      if (mode === 'light' || mode === 'dark') {
+        document.documentElement.setAttribute('data-theme', mode);
+      } else {
+        document.documentElement.removeAttribute('data-theme');
+      }
+      try { localStorage.setItem('qari-theme', mode); } catch (e) {}
+    }
+
+    var savedLang = null, savedTheme = null;
+    try { savedLang = localStorage.getItem('qari-lang'); savedTheme = localStorage.getItem('qari-theme'); } catch (e) {}
+    applyLang(savedLang || ((navigator.language || 'en').toLowerCase().indexOf('ar') === 0 ? 'ar' : 'en'));
+    applyTheme(savedTheme || 'auto');
+
+    langBtn.addEventListener('click', function () {
+      applyLang(document.documentElement.lang === 'ar' ? 'en' : 'ar');
+    });
+
+    themeBtn.addEventListener('click', function () {
+      var current = document.documentElement.getAttribute('data-theme');
+      var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var now = current || (prefersDark ? 'dark' : 'light');
+      applyTheme(now === 'dark' ? 'light' : 'dark');
+    });
+  })();
+</script>
+</body>
+</html>
