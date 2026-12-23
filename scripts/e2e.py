@@ -20,7 +20,7 @@ LOGS = os.path.join(os.getcwd(), "logs")
 
 # The app can read its own external folder without any permission, which is what makes a
 # plain file:// intent work here the same way a file manager's would.
-DEV_DIR = "/sdcard/Android/data/maro.thereader/files/in"
+DEV_DIR = "/sdcard/Download"
 
 BOOKS_ON_DEVICE = [
     ("ar-story.epub", "application/epub+zip"),
@@ -128,12 +128,38 @@ def tap_text(text, tries=6, contains=False):
     return False
 
 
+def pick_file(name):
+    """Opens the app's add button, walks the system picker to Downloads, and taps the file."""
+    if not (tap_desc("أضف كتابًا") or tap_desc("إضافة") or tap_text("أضف كتابًا") or tap_text("أضف كتابًا", contains=True)):
+        return False
+    time.sleep(2.5)
+    for _ in range(3):
+        if find(text=name) is not None:
+            break
+        if tap_desc("Show roots") or tap_desc("إظهار الجذور"):
+            time.sleep(1.5)
+        if tap_text("Downloads") or tap_text("التنزيلات"):
+            time.sleep(2)
+    at = find(text=name)
+    if at is None:
+        return False
+    tap(*at)
+    time.sleep(2)
+    return True
+
+
 def swipe(x1, y1, x2, y2, ms=250):
     adb("shell input swipe %d %d %d %d %d" % (x1, y1, x2, y2, ms))
     time.sleep(0.6)
 
 
 ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+
+
+def reveal():
+    """The reader hides its chrome; one tap in the middle of the page brings it back."""
+    tap(540, 960)
+    time.sleep(0.9)
 
 
 def page_label():
@@ -182,15 +208,9 @@ def main():
         return 1
     record("install", True)
 
-    # The emulator image allows adb root, which is how the files get into the app's own
-    # external folder: the app reads that folder without asking for any permission.
-    adb("root", check=False)
-    time.sleep(3)
-    adb("wait-for-device", check=False)
     adb("shell mkdir -p " + DEV_DIR, check=False)
     for name, _ in BOOKS_ON_DEVICE:
         adb("push %s %s/%s" % (os.path.join(BOOKS, name), DEV_DIR, name), check=False)
-    adb("shell chmod 644 %s/*" % DEV_DIR, check=False)
     listing = adb("shell ls -l " + DEV_DIR).stdout
     print("device folder:\n" + listing[:800])
     have = all(name in listing for name, _ in BOOKS_ON_DEVICE)
@@ -204,19 +224,22 @@ def main():
     shot("01-library")
     record("launch", ok and in_front(), "" if ok else front().strip()[:160])
 
-    # ---- import every format through the file intent, as a file manager would ----
+    # ---- import every format the way a person does: the system file picker ----
     for name, mime in BOOKS_ON_DEVICE:
         title = name.rsplit(".", 1)[0]
-        started = adb("shell am start -a android.intent.action.VIEW -d file://%s/%s -t %s -n %s/.LibraryActivity"
-                      % (DEV_DIR, name, mime, PKG))
-        print("   am start:", (started.stdout or "").strip()[:120], (started.stderr or "").strip()[:120])
-        for _ in range(15):
+        if not pick_file(name):
+            record("import-" + name, False, "the picker never showed " + name)
+            shot("02-picker-" + title)
+            adb("shell input keyevent KEYCODE_BACK")
+            time.sleep(1)
+            continue
+        found = False
+        for _ in range(20):
             if find(contains=title) is not None:
+                found = True
                 break
             time.sleep(1)
-        where = front()
-        here = PKG in where
-        found = find(contains=title) is not None
+        here = in_front()
         shot("02-import-" + title)
         crash = crash_so_far("import-" + title)
         note = ""
@@ -230,8 +253,6 @@ def main():
                         texts.append(t)
             note = ((crash or "") + " texts=" + " | ".join(texts[:6]))[:220]
         record("import-" + name, here and found and not crash, note)
-        adb("shell input keyevent KEYCODE_BACK")
-        time.sleep(1)
 
     # ---- read each book: open, turn pages, prove the page changed ----
     for name, _ in BOOKS_ON_DEVICE:
@@ -241,6 +262,7 @@ def main():
             continue
         time.sleep(3)
         here = in_front()
+        reveal()
         label = page_label()
         shot("03-read-" + title)
         crash = crash_so_far("read-" + title)
@@ -252,11 +274,13 @@ def main():
             moved = False
             for attempt in range(6):
                 swipe(850, 1000, 220, 1000)
+                reveal()
                 now = page_label()
                 if now and now[0] != start:
                     moved = True
                     break
                 swipe(220, 1000, 850, 1000)
+                reveal()
                 now = page_label()
                 if now and now[0] != start:
                     moved = True
