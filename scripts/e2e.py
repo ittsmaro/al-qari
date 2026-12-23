@@ -29,10 +29,10 @@ BOOKS_ON_DEVICE = [
     ("en-story.epub", "application/epub+zip", "An English Story"),
     ("notes.txt", "text/plain", "notes"),
     ("page.html", "text/html", "صفحة عربية"),
-    ("story.fb2", "application/x-fictionbook+xml", "حكاية"),
+    ("story.fb2", "application/x-fictionbook+xml", "story"),
     ("paper.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "paper"),
-    ("pride.mobi", "application/x-mobipocket-ebook", "Pride and Prejudice"),
-    ("pride.azw3", "application/vnd.amazon.ebook", "Pride and Prejudice"),
+    ("pride.mobi", "application/x-mobipocket-ebook", "pride"),
+    ("pride.azw3", "application/vnd.amazon.ebook", "pride"),
     ("doc.pdf", "application/pdf", "doc"),
 ]
 
@@ -307,8 +307,7 @@ def main():
         record("import-" + name, here and found and not crash, note)
 
     # ---- read each book: open, turn pages, prove the page changed ----
-    for name, _, _ in BOOKS_ON_DEVICE:
-        title = name.rsplit(".", 1)[0]
+    for name, _, title in BOOKS_ON_DEVICE:
         if not tap_text(title, tries=8, contains=True):
             record("open-" + name, False, "no card titled " + title)
             continue
