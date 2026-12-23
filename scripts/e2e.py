@@ -128,9 +128,21 @@ def tap_text(text, tries=6, contains=False):
     return False
 
 
+def back_to_app(tries=4):
+    """The picker may still be open from the last round; the library has to be in front."""
+    for _ in range(tries):
+        if in_front():
+            return True
+        adb("shell input keyevent KEYCODE_BACK")
+        time.sleep(1)
+    return in_front()
+
+
 def pick_file(name):
-    """Opens the app's add button, walks the system picker to Downloads, and taps the file."""
-    if not (tap_desc("أضف كتابًا") or tap_desc("إضافة") or tap_text("أضف كتابًا") or tap_text("أضف كتابًا", contains=True)):
+    """Opens the app's add button, walks the system picker to the file, and taps it."""
+    if not back_to_app():
+        return False
+    if not (tap_desc("أضف كتابًا") or tap_desc("إضافة") or tap_text("أضف كتابًا", contains=True)):
         return False
     time.sleep(2.5)
     for _ in range(3):
@@ -140,12 +152,16 @@ def pick_file(name):
             time.sleep(1.5)
         if tap_text("Downloads") or tap_text("التنزيلات"):
             time.sleep(2)
-    at = find(text=name)
-    if at is None:
-        return False
-    tap(*at)
-    time.sleep(2)
-    return True
+    for _ in range(4):
+        at = find(text=name)
+        if at is None:
+            return False
+        tap(*at)
+        for _ in range(10):
+            time.sleep(1)
+            if in_front():
+                return True
+    return False
 
 
 def swipe(x1, y1, x2, y2, ms=250):
