@@ -80,7 +80,30 @@ public class Mobi {
         }
         if (b.chapters.isEmpty()) throw new Exception(L.t("الملف لا يحتوي نصًا يمكن قراءته."));
         b.rtl = Text.looksRtl(b.chapters.get(0).text);
+        numberChapters(b);
         return b;
+    }
+
+    /** Chapter labels come out of the file in every style there is (Chapter I, CHAPTER 7, 12).
+     *  They are numbered again in the order they appear, so one contents list reads the same way
+     *  all the way down. Anything that is not a chapter keeps its own name. */
+    private static void numberChapters(TextBook b) {
+        boolean rtl = b.rtl;
+        int n = 0;
+        for (TextBook.Toc t : b.toc) {
+            if (!isChapter(t.title)) continue;
+            n++;
+            String name = (rtl ? "الفصل " : "Chapter ") + n;
+            t.title = name;
+            if (t.chapter >= 0 && t.chapter < b.chapters.size()) b.chapters.get(t.chapter).name = name;
+        }
+    }
+
+    private static final java.util.regex.Pattern CHAPTER_LABEL = java.util.regex.Pattern.compile(
+            "(?i)^\\s*(chapter|chap\\.?|book|part|فصل|الفصل|باب|الباب)\\b");
+
+    private static boolean isChapter(String s) {
+        return s != null && CHAPTER_LABEL.matcher(s).find();
     }
 
     /** Where the newer KF8 copy starts, or -1 when this is a plain MOBI. */
