@@ -45,6 +45,8 @@ public class Library {
         if (Book.EPUB.equals(format)) return "epub";
         if (Book.TXT.equals(format)) return "txt";
         if (Book.HTML.equals(format)) return "html";
+        if (Book.DOCX.equals(format)) return "docx";
+        if (Book.FB2.equals(format)) return "fb2";
         return "pdf";
     }
 

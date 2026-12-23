@@ -30,16 +30,24 @@ public class TocPanel {
                              int currentPage, final OnPick pick,
                              String emptyTitle, String emptyBody,
                              String actionLabel, final Runnable action) {
-        LinearLayout box = (LinearLayout) Sheet.frame(a, true);
+        return build(a, bookTitle, rows, currentPage, pick, emptyTitle, emptyBody, actionLabel, action, true);
+    }
+
+    public static View build(final Activity a, String bookTitle, List<Row> rows,
+                             int currentPage, final OnPick pick,
+                             String emptyTitle, String emptyBody,
+                             String actionLabel, final Runnable action, boolean rtl) {
+        LinearLayout box = (LinearLayout) Sheet.frame(a, true, rtl);
 
         LinearLayout head = new LinearLayout(a);
         head.setOrientation(LinearLayout.HORIZONTAL);
-        head.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        head.setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(Ui.dp(a, 20), Ui.dp(a, 18), Ui.dp(a, 12), Ui.dp(a, 10));
 
         LinearLayout titles = new LinearLayout(a);
         titles.setOrientation(LinearLayout.VERTICAL);
+        titles.setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         TextView t = Ui.text(a, "الفهرس", Ui.T3, Ui.ink, Ui.bold());
         titles.addView(t);
         TextView sub = Ui.text(a, bookTitle, Ui.T1, Ui.ink2, Ui.regular());
@@ -65,7 +73,7 @@ public class TocPanel {
         sc.setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 24));
         LinearLayout list = new LinearLayout(a);
         list.setOrientation(LinearLayout.VERTICAL);
-        list.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        list.setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         sc.addView(list, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT));
         box.addView(sc, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -76,10 +84,10 @@ public class TocPanel {
         for (final Row r : rows) {
             LinearLayout row = new LinearLayout(a);
             row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            row.setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
             row.setGravity(Gravity.CENTER_VERTICAL);
             int indent = 16 + Math.min(2, r.level) * 14;
-            row.setPadding(Ui.dp(a, indent), Ui.dp(a, r.level == 0 ? 12 : 9),
+            row.setPaddingRelative(Ui.dp(a, indent), Ui.dp(a, r.level == 0 ? 12 : 9),
                     Ui.dp(a, 16), Ui.dp(a, r.level == 0 ? 12 : 9));
             boolean current = r.page <= currentPage && (n + 1 >= rows.size() || rows.get(n + 1).page > currentPage);
             if (current) here[0] = row;

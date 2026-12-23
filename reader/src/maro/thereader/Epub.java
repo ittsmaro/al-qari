@@ -54,7 +54,7 @@ public class Epub {
             b.title = opf.title;
             b.author = opf.author;
             b.lang = opf.lang;
-            b.rtl = opf.lang.length() > 0 ? Text.rtlLang(opf.lang) : true;
+            b.rtl = direction(opf, null);
 
             Map<String, Bitmap> images = new HashMap<String, Bitmap>();
             long[] imageBudget = {24L * 1024 * 1024};
@@ -98,6 +98,10 @@ public class Epub {
                 byte[] raw = entry(zip, resolve(opf.base, opf.coverHref), MAX_ENTRY);
                 if (raw != null) b.cover = decode(raw, 700, 1100);
             }
+            if ((opf.ppd == null || opf.ppd.length() == 0) && opf.lang.trim().length() == 0
+                    && !b.chapters.isEmpty()) {
+                b.rtl = Text.looksRtl(b.chapters.get(0).text);
+            }
             if (b.title.trim().length() == 0 && b.toc.size() > 0) b.title = b.toc.get(0).title;
             if (b.title.trim().length() == 0) b.title = "";
             return b;
@@ -116,6 +120,7 @@ public class Epub {
             b.title = opf.title;
             b.author = opf.author;
             b.lang = opf.lang;
+            b.rtl = direction(opf, null);
             if (opf.coverHref != null) {
                 byte[] raw = entry(zip, resolve(opf.base, opf.coverHref), MAX_ENTRY);
                 if (raw != null) b.cover = decode(raw, 700, 1100);
@@ -126,10 +131,21 @@ public class Epub {
         }
     }
 
+    /** Which way the book runs: what it declares, then its language, then its own text. */
+    static boolean direction(Opf opf, CharSequence sample) {
+        if (opf.ppd != null && opf.ppd.length() > 0) {
+            if ("rtl".equalsIgnoreCase(opf.ppd)) return true;
+            if ("ltr".equalsIgnoreCase(opf.ppd)) return false;
+        }
+        if (opf.lang != null && opf.lang.trim().length() > 0) return Text.rtlLang(opf.lang);
+        if (sample != null && sample.length() > 0) return Text.looksRtl(sample);
+        return true;
+    }
+
     // ---------------------------------------------------------------- package
 
     static class Opf {
-        String title = "", author = "", lang = "";
+        String title = "", author = "", lang = "", ppd = "";
         String base = "";
         String ncxHref, navHref, coverHref;
         final List<String> spine = new ArrayList<String>();
@@ -196,8 +212,13 @@ public class Epub {
                 else if ("language".equals(name) && o.lang.length() == 0) o.lang = readText(p).trim();
                 else if ("meta".equals(name)) {
                     String n = attr(p, "name"), v = attr(p, "content");
+                    String prop = attr(p, "property");
                     if (n != null && v != null) {
                         if ("cover".equalsIgnoreCase(n)) coverId = v;
+                    }
+                    if (prop != null && v != null
+                            && prop.toLowerCase(Locale.ROOT).contains("page-progression-direction")) {
+                        o.ppd = v.trim();
                     }
                 } else if ("item".equals(name)) {
                     String id = attr(p, "id");
@@ -214,6 +235,8 @@ public class Epub {
                     }
                 } else if ("spine".equals(name)) {
                     tocId = attr(p, "toc");
+                    String dir = attr(p, "page-progression-direction");
+                    if (dir != null && dir.trim().length() > 0) o.ppd = dir.trim();
                 } else if ("itemref".equals(name)) {
                     String idref = attr(p, "idref");
                     String linear = attr(p, "linear");
@@ -369,12 +392,21 @@ public class Epub {
         }
         try {
             Html.ImageGetter getter = new ZipImages(c, zip, path, targetWidth, maxImgH, cache, imageBudget);
+            return collect(convert(body, getter), ids, anchors);
+        } catch (Throwable t) {
+            return collect(convert(body, null), ids, anchors);
+        }
+    }
+
+    /** The one conversion every format shares: HTML in, styled text out. */
+    static CharSequence convert(String body, Html.ImageGetter getter) {
+        try {
             CharSequence out = Html.fromHtml(body, Html.FROM_HTML_MODE_LEGACY, getter, new Headings());
-            return collect(out, ids, anchors);
+            return out == null ? "" : out;
         } catch (Throwable t) {
             try {
                 CharSequence out = Html.fromHtml(body, Html.FROM_HTML_MODE_LEGACY, null, null);
-                return collect(out, ids, anchors);
+                return out == null ? "" : out;
             } catch (Throwable t2) {
                 return body;
             }

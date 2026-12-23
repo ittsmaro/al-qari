@@ -89,11 +89,13 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"
           OUT="al-qari-${TAG}.apk"
+          # the page downloads the same file name on every version
+          cp reader/waqfat-reader.apk al-qari.apk
           cp reader/waqfat-reader.apk "$OUT"
           if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" "$OUT" --clobber
+            gh release upload "$TAG" al-qari.apk "$OUT" --clobber
           else
-            gh release create "$TAG" "$OUT" --title "$TAG" \
+            gh release create "$TAG" al-qari.apk "$OUT" --title "$TAG" \
               --notes "بناء تلقائي من GitHub Actions للوسم $TAG."
           fi
-          gh release view "$TAG" --json url -q .url
+          gh release view "$TAG" --json url,assets -q '.url, (.assets[]|"\(.name) \(.size)")' 

@@ -50,6 +50,8 @@ public class MainActivity extends Activity
     private Book book;
     private boolean textBook;
     private boolean destroyed;
+    /** Which way this book runs: true when it opens from the right, as Arabic does. */
+    private boolean rtl = true;
 
     private FrameLayout root;
     private LinearLayout topBar, bottomBar;
@@ -128,6 +130,7 @@ public class MainActivity extends Activity
         book = Library.get(this).byId(getIntent().getStringExtra("book"));
         if (book == null) { finish(); return; }
         textBook = book.text();
+        rtl = book.rtl;
         morphOnReady = getIntent().hasExtra("morph_l") && savedInstanceState == null;
         startPage = book.lastPage;
         int want = getIntent().getIntExtra("page", -1);
@@ -140,6 +143,11 @@ public class MainActivity extends Activity
         setContentView(buildUi());
         getWindow().getDecorView().setBackgroundColor(Ui.surface);
         Ui.applySystemBars(this);
+        // the page is drawn edge to edge; the bars sit on top of it instead of moving it
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        applyImmersive(true);
 
         if (textBook) startText();
         else startPdf();
@@ -171,6 +179,7 @@ public class MainActivity extends Activity
             if (appliedPaper != prefs.paper) { appliedPaper = prefs.paper; applyPaper(prefs.paper); }
         }
         topTitle.setText(book.title);
+        applyImmersive(topBar == null || topBar.getAlpha() < 0.5f);
         if (current >= 0) paintMarkState();
     }
 
@@ -179,8 +188,14 @@ public class MainActivity extends Activity
         state.putInt("current", current);
     }
 
+    @Override protected void onPause() {
+        super.onPause();
+        applyImmersive(false);
+    }
+
     @Override protected void onDestroy() {
         destroyed = true;
+        applyImmersive(false);
         ui.removeCallbacksAndMessages(null);
         if (client != null) client.disconnect();
         if (session != null) session.close();
@@ -324,6 +339,7 @@ public class MainActivity extends Activity
             textView = new TextPageView(this);
             textView.setHost(this);
             textView.setPaper(appliedPaper);
+            textView.setRtl(rtl);
             textView.setTurnMode(prefs.turn);
             textView.setSwipe(prefs.swipe);
             textView.setDim(0f);
@@ -332,6 +348,7 @@ public class MainActivity extends Activity
             pageView = new PageView(this);
             pageView.setHost(this);
             pageView.setPaperDark(Ui.paperDark(appliedPaper));
+            pageView.setRtl(rtl);
             pageView.setTurnMode(prefs.turn);
             pageView.setSwipe(prefs.swipe);
             pageView.setDim(0f);
@@ -421,6 +438,7 @@ public class MainActivity extends Activity
         bottom.setElevation(Ui.dp(7));
 
         scrubber = new Scrubber(this);
+        scrubber.setRtl(rtl);
         scrubber.setOnSeek(new Scrubber.OnSeek() {
             public void onScrubStart() { ui.removeCallbacks(hideChrome); }
             public void onScrub(int page, boolean committed) {
@@ -473,6 +491,18 @@ public class MainActivity extends Activity
         blp.gravity = Gravity.BOTTOM;
         layer.addView(bottom, blp);
         bottomBar = bottom;
+
+        final LinearLayout topFinal = topWrap;
+        final LinearLayout bottomFinal = bottom;
+        layer.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            public android.view.WindowInsets onApplyWindowInsets(View v, android.view.WindowInsets in) {
+                try {
+                    topFinal.setPadding(0, in.getSystemWindowInsetTop(), 0, 0);
+                    bottomFinal.setPadding(0, 0, 0, in.getSystemWindowInsetBottom());
+                } catch (Throwable ignored) {}
+                return in;
+            }
+        });
         return layer;
     }
 
@@ -521,8 +551,8 @@ public class MainActivity extends Activity
                 sheet = null;
                 goTo(row.page, Math.abs(row.page - current) <= 1);
             }
-        }, emptyTitle, emptyBody, action, act);
-        sheet = Sheet.side(this, root, panel);
+        }, emptyTitle, emptyBody, action, act, rtl);
+        sheet = Sheet.side(this, root, panel, rtl);
     }
 
     private void openSearch() {
@@ -548,12 +578,13 @@ public class MainActivity extends Activity
 
     private void openReader() {
         if (sheet != null && sheet.open()) { sheet.dismiss(); sheet = null; return; }
-        View panel = ReaderPanel.build(this, prefs, textBook, new ReaderPanel.OnChange() {
+        View panel = ReaderPanel.build(this, prefs, textBook, rtl, new ReaderPanel.OnChange() {
             public void onPaper(int mode) { applyPaper(mode); }
             public void onTextSize(float sp) { reflowKeepingSpot(); }
             public void onMargin(int dp) { reflowKeepingSpot(); }
             public void onBrightness(float value) { applyBrightness(); }
             public void onSwipe(int mode) { applySwipe(mode); }
+            public void onDirection(int mode) { applyDirection(mode); }
         });
         sheet = Sheet.tall(this, root, panel);
     }
@@ -573,6 +604,17 @@ public class MainActivity extends Activity
             inFlight.clear();
             if (pageView != null) pageView.invalidate();
         }
+    }
+
+    /** The reader's own choice of direction, kept with the book from now on. */
+    private void applyDirection(int mode) {
+        book.dirMode = mode;
+        book.rtl = mode != 2;
+        Library.get(this).save();
+        rtl = book.rtl;
+        if (textView != null) textView.setRtl(rtl);
+        if (pageView != null) pageView.setRtl(rtl);
+        if (scrubber != null) scrubber.setRtl(rtl);
     }
 
     private void applySwipe(int mode) {
@@ -669,6 +711,13 @@ public class MainActivity extends Activity
     @Override public void onTextReady() {
         if (destroyed) return;
         ready = true;
+        if (book.dirMode == 0 && session.book != null && session.book.rtl != rtl) {
+            rtl = session.book.rtl;
+            book.rtl = rtl;
+            Library.get(this).save();
+            if (textView != null) textView.setRtl(rtl);
+            if (scrubber != null) scrubber.setRtl(rtl);
+        }
         pageCount = session.pages();
         scrubber.setCount(Math.max(1, pageCount));
         stage("");
@@ -792,9 +841,17 @@ public class MainActivity extends Activity
         }
         scrubber.setPage(page, false);
         pageLabel.setText(fmt(page + 1) + " / " + fmt(pageCount));
+        if (textBook && session != null && session.book != null) {
+            String heading = session.headingForPage(page);
+            topTitle.setText(heading != null && heading.length() > 0 ? heading : book.title);
+        }
         Library.get(this).note(book, page);
         paintMarkState();
-        kickChrome();
+        // the chrome is not a side effect of reading: only a tap brings it back
+        if (topBar.getAlpha() > 0.5f) {
+            ui.removeCallbacks(hideChrome);
+            ui.postDelayed(hideChrome, 2800);
+        }
     }
 
     private void prefetch(int page) {
@@ -825,8 +882,27 @@ public class MainActivity extends Activity
         return last == null ? new float[]{DEFAULT_W, DEFAULT_H} : last;
     }
 
+    /** Hides the status and navigation bars with the chrome, and brings them back with it. */
+    private void applyImmersive(boolean on) {
+        try {
+            View d = getWindow().getDecorView();
+            int base = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+            if (on) {
+                d.setSystemUiVisibility(base
+                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+            } else {
+                d.setSystemUiVisibility(base);
+            }
+        } catch (Throwable ignored) {}
+    }
+
     private void setChrome(boolean show) {
         if (topBar == null) return;
+        applyImmersive(!show);
         float a = show ? 1f : 0f;
         if (show) { topBar.setVisibility(View.VISIBLE); bottomBar.setVisibility(View.VISIBLE); }
         topBar.animate().alpha(a).translationY(show ? 0f : -Ui.dp(12)).setDuration(show ? 220 : 180)

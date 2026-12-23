@@ -38,6 +38,7 @@ public class TextPageView extends View {
     private int paper = Ui.PAPER_LIGHT;
     private float dim = 0f;
     private int swipe = Prefs.SWIPE_HORIZONTAL;
+    private boolean rtl = true;
     private int turnMode = Prefs.TURN_SLIDE;
 
     private boolean turning;
@@ -72,7 +73,8 @@ public class TextPageView extends View {
                 } else {
                     float dx = b.getX() - a.getX();
                     if (Math.abs(dx) < 60f || Math.abs(vx) < 180f) return false;
-                    if (host != null) host.onTurn(dx > 0 ? 1 : -1);
+                    boolean forward = rtl ? dx > 0 : dx < 0;
+                    if (host != null) host.onTurn(forward ? 1 : -1);
                 }
                 return true;
             }
@@ -84,6 +86,7 @@ public class TextPageView extends View {
     public void setPaper(int p) { paper = p; invalidate(); }
     public void setDim(float d) { dim = d; invalidate(); }
     public void setSwipe(int s) { swipe = s; }
+    public void setRtl(boolean v) { rtl = v; }
     public void setTurnMode(int m) { turnMode = m; }
     public int index() { return index; }
     public boolean busy() { return turning; }
@@ -140,8 +143,9 @@ public class TextPageView extends View {
             else if (y > h * 0.66f) { if (host != null) host.onTurn(-1); }
             else if (host != null) host.onToggleChrome();
         } else {
-            if (x < w * 0.34f) { if (host != null) host.onTurn(1); }
-            else if (x > w * 0.66f) { if (host != null) host.onTurn(-1); }
+            boolean leftIsNext = rtl;
+            if (leftIsNext ? x < w * 0.32f : x > w * 0.68f) { if (host != null) host.onTurn(1); }
+            else if (leftIsNext ? x > w * 0.68f : x < w * 0.32f) { if (host != null) host.onTurn(-1); }
             else if (host != null) host.onToggleChrome();
         }
     }
@@ -191,8 +195,9 @@ public class TextPageView extends View {
                 drawPage(c, index, 0f, turnDir * h * (1f - p), 1f);
                 drawPage(c, outIndex, 0f, turnDir * -h * p, 1f);
             } else {
-                drawPage(c, index, turnDir * -w * (1f - p), 0f, 1f);
-                drawPage(c, outIndex, turnDir * w * p, 0f, 1f);
+                float s = rtl ? -1f : 1f;
+                drawPage(c, index, turnDir * s * w * (1f - p), 0f, 1f);
+                drawPage(c, outIndex, -turnDir * s * w * p, 0f, 1f);
             }
         } else {
             drawPage(c, index, 0f, 0f, 1f);

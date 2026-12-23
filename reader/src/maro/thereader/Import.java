@@ -148,8 +148,10 @@ public class Import {
         if ("epub".equals(ext)) return Book.EPUB;
         if ("txt".equals(ext) || "text".equals(ext) || "md".equals(ext)) return Book.TXT;
         if ("html".equals(ext) || "htm".equals(ext) || "xhtml".equals(ext)) return Book.HTML;
+        if ("docx".equals(ext)) return Book.DOCX;
+        if ("fb2".equals(ext)) return Book.FB2;
         if ("pdf".equals(ext)) return Book.PDF;
-        byte[] head = new byte[8];
+        byte[] head = new byte[512];
         FileInputStream in = null;
         int n = 0;
         try {
@@ -161,7 +163,9 @@ public class Import {
         }
         if (n >= 4 && head[0] == '%' && head[1] == 'P' && head[2] == 'D' && head[3] == 'F') return Book.PDF;
         if (n >= 2 && head[0] == 'P' && head[1] == 'K') return Book.EPUB;
-        if (n >= 1 && (head[0] == '<')) return Book.HTML;
+        String text = Text.decode(head);
+        if (text.indexOf("FictionBook") >= 0) return Book.FB2;
+        if (text.indexOf('<') >= 0) return Book.HTML;
         return Book.TXT;
     }
 

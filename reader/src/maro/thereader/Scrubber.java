@@ -22,6 +22,7 @@ public class Scrubber extends View {
     private boolean dragging;
     private float thumbScale = 1f;
     private OnSeek cb;
+    private boolean rtl = true;
 
     public Scrubber(Context c) {
         super(c);
@@ -29,6 +30,7 @@ public class Scrubber extends View {
     }
 
     public void setOnSeek(OnSeek s) { cb = s; }
+    public void setRtl(boolean v) { rtl = v; invalidate(); }
     public void setCount(int n) { count = Math.max(1, n); invalidate(); }
 
     public void setPage(int p, boolean animate) {
@@ -50,14 +52,15 @@ public class Scrubber extends View {
     private float trackH() { return Ui.dp(getContext(), 4); }
     private float usable() { return Math.max(1f, getWidth() - pad() * 2); }
 
-    /** Arabic reading runs right to left, so the fill starts at the right edge. */
+    /** Arabic reading runs right to left, so the fill starts at the right edge; a Latin
+     *  book starts at the left one. */
     private float xFor(int p) {
         float f = count <= 1 ? 0f : (float) p / (count - 1);
-        return getWidth() - pad() - f * usable();
+        return rtl ? getWidth() - pad() - f * usable() : pad() + f * usable();
     }
 
     private int pageFor(float x) {
-        float f = (getWidth() - pad() - x) / usable();
+        float f = rtl ? (getWidth() - pad() - x) / usable() : (x - pad()) / usable();
         f = Math.max(0f, Math.min(1f, f));
         return Math.round(f * (count - 1));
     }
@@ -69,7 +72,11 @@ public class Scrubber extends View {
         r.set(pad(), cy - h / 2, pad() + usable(), cy + h / 2);
         c.drawRoundRect(r, h / 2, h / 2, paint);
         paint.setColor(Ui.primary);
-        r.set(Math.min(getWidth() - pad() - h, x), cy - h / 2, getWidth() - pad(), cy + h / 2);
+        if (rtl) {
+            r.set(Math.min(getWidth() - pad() - h, x), cy - h / 2, getWidth() - pad(), cy + h / 2);
+        } else {
+            r.set(pad(), cy - h / 2, Math.max(pad() + h, x), cy + h / 2);
+        }
         c.drawRoundRect(r, h / 2, h / 2, paint);
         float tr = Ui.dp(getContext(), 7) * thumbScale;
         paint.setColor(Ui.primary);

@@ -65,6 +65,8 @@ public class PageView extends View {
     private int turnMode = Prefs.TURN_SLIDE;
     /** Which way a swipe has to travel to turn the page: across, or up and down. */
     private int swipe = Prefs.SWIPE_HORIZONTAL;
+    /** True for a book that runs right to left, like Arabic. */
+    private boolean rtl = true;
     private Runnable ticker;
 
     public PageView(Context c) {
@@ -83,8 +85,10 @@ public class PageView extends View {
                     return true;
                 }
                 float x = e.getX();
-                if (x < getWidth() * 0.38f) { if (host != null) host.onTurn(1); }
-                else if (x > getWidth() * 0.62f) { if (host != null) host.onTurn(-1); }
+                float w = getWidth();
+                boolean leftIsNext = rtl;
+                if (leftIsNext ? x < w * 0.32f : x > w * 0.68f) { if (host != null) host.onTurn(1); }
+                else if (leftIsNext ? x > w * 0.68f : x < w * 0.32f) { if (host != null) host.onTurn(-1); }
                 else if (host != null) host.onToggleChrome();
                 return true;
             }
@@ -105,8 +109,8 @@ public class PageView extends View {
                 }
                 float dx = b.getX() - a.getX();
                 if (Math.abs(dx) < 60f || Math.abs(vx) < 180f) return false;
-                if (dx > 0) { if (host != null) host.onTurn(1); }
-                else { if (host != null) host.onTurn(-1); }
+                boolean forward = rtl ? dx > 0 : dx < 0;
+                if (host != null) host.onTurn(forward ? 1 : -1);
                 return true;
             }
         });
@@ -125,6 +129,7 @@ public class PageView extends View {
     public void setHost(Host h) { host = h; }
     public void setTurnMode(int m) { turnMode = m; }
     public void setSwipe(int s) { swipe = s; }
+    public void setRtl(boolean v) { rtl = v; }
     public void setDim(float d) { dim = d; invalidate(); }
     public void setPaperDark(boolean d) { paperDark = d; invalidate(); }
     public int index() { return index; }
@@ -280,15 +285,17 @@ public class PageView extends View {
                 drawPage(c, outIndex, outWpt, outHpt, 0f, outDy, 1f - 0.12f * p);
                 c.restoreToCount(s2);
             } else {
-                float inDx = turnDir * -W * (1f - p);
-                float outDx = turnDir * W * p;
+                // the arriving page comes from the side the book reads from
+                float s = rtl ? -1f : 1f;
+                float inDx = turnDir * s * W * (1f - p);
+                float outDx = -turnDir * s * W * p;
                 int s1 = c.save();
                 c.scale(inS, inS, W / 2f, getHeight() / 2f);
                 drawPage(c, index, wpt, hpt, inDx, 0f, 1f);
                 c.restoreToCount(s1);
-                drawSeam(c, inDx + (turnDir > 0 ? W : 0f), p);
+                drawSeam(c, inDx < 0f ? inDx + W : inDx, p, inDx < 0f);
                 int s2 = c.save();
-                c.scale(outS, outS, turnDir > 0 ? 0f : W, getHeight() / 2f);
+                c.scale(outS, outS, inDx > 0f ? 0f : W, getHeight() / 2f);
                 drawPage(c, outIndex, outWpt, outHpt, outDx, 0f, 1f - 0.12f * p);
                 c.restoreToCount(s2);
             }
@@ -298,12 +305,12 @@ public class PageView extends View {
     }
 
     /** The shadow the moving page casts on the one behind it: wider and darker as it lifts. */
-    private void drawSeam(Canvas c, float x, float p) {
+    private void drawSeam(Canvas c, float x, float p, boolean shadowToTheRight) {
         float w = Ui.dp(26 + 20 * p);
-        float x0 = x - (turnDir > 0 ? w : 0f);
+        float x0 = shadowToTheRight ? x : x - w;
         int a = (int) (0x24 + 0x26 * p) << 24;
         edge.setShader(new LinearGradient(x0, 0, x0 + w, 0,
-                turnDir > 0 ? new int[]{0x00000000, a} : new int[]{a, 0x00000000},
+                shadowToTheRight ? new int[]{a, 0x00000000} : new int[]{0x00000000, a},
                 null, Shader.TileMode.CLAMP));
         c.drawRect(x0, 0, x0 + w, getHeight(), edge);
         edge.setShader(null);

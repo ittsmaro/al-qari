@@ -37,6 +37,7 @@ public class LibraryActivity extends Activity {
     private EditText search;
     private boolean searching;
     private boolean exitArmed;
+    private int animN;
     private String pendingIndexId;
     private String query = "";
 
@@ -200,6 +201,7 @@ public class LibraryActivity extends Activity {
 
     private void fill() {
         content.removeAllViews();
+        animN = 0;
 
         Book recent = Library.get(this).mostRecent();
         if (recent != null && query.length() == 0) {
@@ -270,7 +272,7 @@ public class LibraryActivity extends Activity {
         card.setBackground(Ui.ripple(Ui.surface2, Ui.dp(18), Ui.withAlpha(Ui.primary, 26), 0, 0));
         card.setElevation(Ui.dp(2));
         card.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { openAt(b, b.lastPage); }
+            public void onClick(View v) { openAt(b, b.lastPage, v); }
         });
 
         FrameLayout coverBox = new FrameLayout(this);
@@ -324,7 +326,7 @@ public class LibraryActivity extends Activity {
         box.addView(t);
         TextView s = Ui.text(this, noHit
                         ? "جرّب كلمة أخرى من اسم الكتاب أو المؤلف."
-                        : "أضف كتابك الأول: PDF أو EPUB أو نص أو صفحة HTML،\nوسيبقى في التطبيق مع إشاراتك وملاحظاتك.",
+                        : "أضف كتابك الأول: PDF أو EPUB أو Word أو FB2 أو نص أو صفحة HTML،\nوسيبقى في التطبيق مع إشاراتك وملاحظاتك.",
                 Ui.T2, Ui.ink2, Ui.regular());
         s.setGravity(Gravity.CENTER);
         s.setPadding(0, Ui.dp(8), 0, 0);
@@ -348,8 +350,9 @@ public class LibraryActivity extends Activity {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         card.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { open(b); }
+            public void onClick(View v) { openFrom(b, v); }
         });
+        Ui.press(card);
 
         int cardW = (getResources().getDisplayMetrics().widthPixels - Ui.dp(32 + 14)) / 2;
         int coverH = cardW * 10 / 7;
@@ -400,6 +403,7 @@ public class LibraryActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         mlp2.topMargin = Ui.dp(6);
         card.addView(meta, mlp2);
+        Ui.fadeInUp(card, Math.min(animN++, 10) * 26L, 300);
         return card;
     }
 
@@ -461,13 +465,28 @@ public class LibraryActivity extends Activity {
     // ------------------------------------------------------------------ actions
 
     private void open(Book b) {
-        openAt(b, prefs.autoResume ? b.lastPage : 0);
+        openAt(b, prefs.autoResume ? b.lastPage : 0, null);
     }
 
-    private void openAt(Book b, int page) {
+    /** Opens the book, and hands the reader the rectangle it grew out of. */
+    private void openFrom(Book b, View from) {
+        openAt(b, prefs.autoResume ? b.lastPage : 0, from);
+    }
+
+    private void openAt(Book b, int page, View from) {
         Intent i = new Intent(this, MainActivity.class);
         i.putExtra("book", b.id);
         i.putExtra("page", page);
+        if (from != null && from.getWidth() > 0) {
+            int[] loc = new int[2];
+            from.getLocationInWindow(loc);
+            i.putExtra("morph_l", loc[0]);
+            i.putExtra("morph_t", loc[1]);
+            i.putExtra("morph_r", loc[0] + from.getWidth());
+            i.putExtra("morph_b", loc[1] + from.getHeight());
+            i.putExtra("morph_title", b.title);
+            i.putExtra("morph_page", String.valueOf(page + 1));
+        }
         startActivity(i);
         Ui.pushIn(this);
     }
@@ -482,7 +501,9 @@ public class LibraryActivity extends Activity {
                 "application/octet-stream",
                 "text/plain",
                 "text/html",
-                "application/xhtml+xml"});
+                "application/xhtml+xml",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "application/x-fictionbook+xml"});
         try {
             startActivityForResult(i, REQ_PDF);
         } catch (Throwable t) {

@@ -18,10 +18,11 @@ public class ReaderPanel {
         void onMargin(int dp);
         void onBrightness(float value);
         void onSwipe(int mode);
+        void onDirection(int mode);
     }
 
     public static View build(final Activity a, final Prefs prefs, final boolean textBook,
-                             final OnChange cb) {
+                             final boolean rtl, final OnChange cb) {
         LinearLayout box = (LinearLayout) Sheet.frame(a, false);
         box.setPadding(0, Ui.dp(a, 18), 0, Ui.dp(a, 26));
 
@@ -110,6 +111,13 @@ public class ReaderPanel {
         });
         inner.addView(bs, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        // which way the book runs
+        inner.addView(section(a, "اتجاه الكتاب"));
+        inner.addView(Ui.segmented(a, new String[]{"عربي (من اليمين)", "إنجليزي (من الشمال)"},
+                rtl ? 0 : 1, new Ui.Pick() {
+                    public void onPick(int i) { if (cb != null) cb.onDirection(i + 1); }
+                }));
 
         // swipe
         inner.addView(section(a, "اتجاه السحب"));

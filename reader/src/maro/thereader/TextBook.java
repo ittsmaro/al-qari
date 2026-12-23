@@ -90,6 +90,8 @@ public class TextBook {
     public static TextBook open(Context c, File file, String format, int targetWidth) throws Exception {
         TextBook b;
         if (Book.EPUB.equals(format)) b = Epub.read(c, file, targetWidth);
+        else if (Book.DOCX.equals(format)) b = Docx.read(c, file, targetWidth);
+        else if (Book.FB2.equals(format)) b = Fb2.read(c, file, targetWidth);
         else b = plain(c, file, format, targetWidth);
         if (b.chapters.isEmpty()) throw new Exception("الملف لا يحتوي نصًا يمكن قراءته.");
         int total = 0;

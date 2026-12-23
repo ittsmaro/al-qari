@@ -44,7 +44,8 @@ public class Sheet {
         }
     }
 
-    private static Handle show(final Activity a, ViewGroup host, View panel, boolean side, boolean fill) {
+    private static Handle show(final Activity a, ViewGroup host, View panel, boolean side, boolean fill,
+                               boolean fromRight) {
         FrameLayout container = new FrameLayout(a);
         container.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
 
@@ -60,8 +61,8 @@ public class Sheet {
         if (side) {
             lp = new FrameLayout.LayoutParams(Math.min(screenW - Ui.dp(a, 44), Ui.dp(a, 330)),
                     FrameLayout.LayoutParams.MATCH_PARENT);
-            lp.gravity = Gravity.RIGHT;
-            panel.setTranslationX(lp.width);
+            lp.gravity = fromRight ? Gravity.RIGHT : Gravity.LEFT;
+            panel.setTranslationX(fromRight ? lp.width : -lp.width);
         } else {
             lp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
                     fill ? Math.round(screenH * 0.86f) : FrameLayout.LayoutParams.WRAP_CONTENT);
@@ -92,28 +93,39 @@ public class Sheet {
         return h;
     }
 
-    /** A drawer on the right edge, full height. */
+    /** A drawer on the edge the book starts from, full height. */
     public static Handle side(Activity a, ViewGroup host, View panel) {
-        return show(a, host, panel, true, true);
+        return show(a, host, panel, true, true, true);
+    }
+
+    public static Handle side(Activity a, ViewGroup host, View panel, boolean fromRight) {
+        return show(a, host, panel, true, true, fromRight);
     }
 
     /** A sheet from the bottom that is as tall as its content. */
     public static Handle bottom(Activity a, ViewGroup host, View panel) {
-        return show(a, host, panel, false, false);
+        return show(a, host, panel, false, false, true);
     }
 
     /** A sheet from the bottom that fills most of the screen, for lists. */
     public static Handle tall(Activity a, ViewGroup host, View panel) {
-        return show(a, host, panel, false, true);
+        return show(a, host, panel, false, true, true);
     }
 
     /** The shared look of a panel: surface, rounded on the edge that faces the page. */
     public static View frame(Activity a, boolean side) {
+        return frame(a, side, true);
+    }
+
+    /** The shared look of a panel, with its rounding on the side that faces the page. */
+    public static View frame(Activity a, boolean side, boolean fromRight) {
         android.widget.LinearLayout box = new android.widget.LinearLayout(a);
         box.setOrientation(android.widget.LinearLayout.VERTICAL);
         box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         if (side) {
-            box.setBackground(Ui.round4(Ui.surface2, Ui.dp(a, 22), 0, 0, Ui.dp(a, 22)));
+            box.setBackground(fromRight
+                    ? Ui.round4(Ui.surface2, Ui.dp(a, 22), 0, 0, Ui.dp(a, 22))
+                    : Ui.round4(Ui.surface2, 0, Ui.dp(a, 22), Ui.dp(a, 22), 0));
         } else {
             box.setBackground(Ui.round4(Ui.surface2, Ui.dp(a, 22), Ui.dp(a, 22), 0, 0));
         }
