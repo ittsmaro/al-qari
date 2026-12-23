@@ -342,10 +342,15 @@ def main():
                 adb("logcat -d > %s/noturn-%s.txt" % (LOGS, name))
                 shot("05-hang-" + name.rsplit(".", 1)[0])
 
-        # the contents panel
-        tap(540, 960)
-        time.sleep(1)
-        if tap_desc("الفهرس"):
+        # the contents panel: one tap shows the chrome, then the button is there
+        opened_toc = False
+        for _ in range(3):
+            tap(540, 960)
+            time.sleep(1.5)
+            if tap_desc("الفهرس", tries=3):
+                opened_toc = True
+                break
+        if opened_toc:
             time.sleep(2)
             shot("06-toc-" + name.rsplit(".", 1)[0])
             root = dump()
@@ -376,11 +381,13 @@ def main():
         else:
             record("search-" + name, False, "no search button")
 
-        adb("shell input keyevent KEYCODE_BACK")
-        time.sleep(1.5)
-        if not in_front():
-            adb("shell am start -n %s/.LibraryActivity" % PKG)
-            time.sleep(1.5)
+        for _ in range(3):
+            if in_front() and find(desc="أضف كتابًا") is not None:
+                break
+            adb("shell input keyevent KEYCODE_BACK")
+            time.sleep(1.2)
+        adb("shell am start -n %s/.LibraryActivity" % PKG)
+        time.sleep(2)
 
     # ---- settings: palettes and the language switch ----
     if tap_desc("الإعدادات") or tap_text("الإعدادات"):
