@@ -10,19 +10,23 @@ public class Prefs {
 
     public static final int THEME_SYSTEM = 0, THEME_LIGHT = 1, THEME_DARK = 2;
     public static final int TURN_SLIDE = 0, TURN_FADE = 1, TURN_NONE = 2;
+    /** Which way the reader swipes to turn a page. Applies to PDF and to text alike. */
+    public static final int SWIPE_HORIZONTAL = 0, SWIPE_VERTICAL = 1;
 
     public int theme = THEME_SYSTEM;
-    /** Night surface for the book page itself. Independent of {@link #theme}: the reader
-     *  keeps whatever the reader chose here, even when the app chrome is the other way.
-     *  Until it is chosen once it follows the app theme, so nobody's reading surface
-     *  changes under them the first time they open this build. */
-    public boolean bookDark = false;
+    /** The paper the book itself is drawn on: light, sepia or night. Independent of
+     *  {@link #theme}, so the app chrome and the page can differ. */
+    public int paper = Ui.PAPER_LIGHT;
     public boolean keepOn = true;
     public int turn = TURN_SLIDE;
+    public int swipe = SWIPE_HORIZONTAL;
     public float brightness = 0f;      // 0 = leave the system brightness alone
     public float indexScale = 1f;      // multiplier on index type sizes
     public boolean autoResume = true;
     public int sort = 0;               // library order: recent, title, progress
+    public float textSize = 18f;       // sp, for reflowable books
+    public int margin = 20;            // dp on every side, for reflowable books
+    public float lineSpacing = 1.55f;  // line height multiplier, for reflowable books
 
     private static Prefs inst;
 
@@ -35,20 +39,29 @@ public class Prefs {
         Prefs p = new Prefs();
         SharedPreferences s = c.getSharedPreferences(FILE, Context.MODE_PRIVATE);
         p.theme = s.getInt("theme", THEME_SYSTEM);
-        boolean hasBookDark = s.contains("book_dark");
-        p.bookDark = bookDarkDefault(hasBookDark, s.getBoolean("book_dark", false), p.isDark(c));
-        if (!hasBookDark) {
-            // The one and only time the book surface looks at the app theme: it copies it
+        boolean hasPaper = s.contains("paper");
+        if (hasPaper) {
+            p.paper = Math.max(0, Math.min(2, s.getInt("paper", Ui.PAPER_LIGHT)));
+        } else if (s.contains("book_dark")) {
+            // the previous build only knew light and night for the book
+            p.paper = s.getBoolean("book_dark", false) ? Ui.PAPER_NIGHT : Ui.PAPER_LIGHT;
+        } else {
+            // the one and only time the book surface looks at the app theme: it copies it
             // once and writes it down at once, so from here the book never reads the theme
             // again - not on a theme change, not after an update.
-            s.edit().putBoolean("book_dark", p.bookDark).apply();
+            p.paper = p.isDark(c) ? Ui.PAPER_NIGHT : Ui.PAPER_LIGHT;
         }
+        if (!hasPaper) s.edit().putInt("paper", p.paper).apply();
         p.keepOn = s.getBoolean("keep_on", true);
         p.turn = s.getInt("turn", TURN_SLIDE);
+        p.swipe = s.getInt("swipe", SWIPE_HORIZONTAL);
         p.brightness = s.getFloat("brightness", 0f);
         p.indexScale = s.getFloat("index_scale", 1f);
         p.autoResume = s.getBoolean("auto_resume", true);
         p.sort = s.getInt("sort", 0);
+        p.textSize = s.getFloat("text_size", 18f);
+        p.margin = s.getInt("margin", 20);
+        p.lineSpacing = s.getFloat("line_spacing", 1.55f);
         return p;
     }
 
@@ -56,23 +69,18 @@ public class Prefs {
         SharedPreferences.Editor e = c.getApplicationContext()
                 .getSharedPreferences(FILE, Context.MODE_PRIVATE).edit();
         e.putInt("theme", theme);
-        e.putBoolean("book_dark", bookDark);
+        e.putInt("paper", paper);
         e.putBoolean("keep_on", keepOn);
         e.putInt("turn", turn);
+        e.putInt("swipe", swipe);
         e.putFloat("brightness", brightness);
         e.putFloat("index_scale", indexScale);
         e.putBoolean("auto_resume", autoResume);
         e.putInt("sort", sort);
+        e.putFloat("text_size", textSize);
+        e.putInt("margin", margin);
+        e.putFloat("line_spacing", lineSpacing);
         e.apply();
-    }
-
-    /**
-     * The book surface's starting value. A stored choice always wins; only a missing key
-     * copies the app theme, which is why changing the app theme later can never move the
-     * book: by then the key exists.
-     */
-    static boolean bookDarkDefault(boolean hasKey, boolean stored, boolean appDark) {
-        return hasKey ? stored : appDark;
     }
 
     public boolean isDark(Context c) {

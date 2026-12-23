@@ -39,7 +39,17 @@ public class Library {
         if (!d.exists()) d.mkdirs();
         return d;
     }
-    public File pdf(Book b) { return new File(dir("books"), b.id + ".pdf"); }
+
+    /** The extension the stored file carries, one per format the app can open. */
+    public static String ext(String format) {
+        if (Book.EPUB.equals(format)) return "epub";
+        if (Book.TXT.equals(format)) return "txt";
+        if (Book.HTML.equals(format)) return "html";
+        return "pdf";
+    }
+
+    /** The book's own file, whatever its format. */
+    public File file(Book b) { return new File(dir("books"), b.id + "." + ext(b.format)); }
     public File cover(Book b) { return new File(dir("covers"), b.id + ".jpg"); }
     public File index(Book b) { return new File(dir("indexes"), b.id + ".json"); }
     public File marks(Book b) { return new File(dir("marks"), b.id + ".json"); }
@@ -58,7 +68,7 @@ public class Library {
             JSONArray a = new JSONArray(new String(bo.toByteArray(), "UTF-8"));
             for (int i = 0; i < a.length(); i++) {
                 Book b = Book.from(a.getJSONObject(i));
-                if (b.id.length() > 0 && pdf(b).exists()) books.add(b);
+                if (b.id.length() > 0 && file(b).exists()) books.add(b);
             }
         } catch (Throwable ignored) {}
     }
@@ -91,6 +101,19 @@ public class Library {
             Collections.sort(out, new Comparator<Book>() {
                 public int compare(Book a, Book b) { return Long.compare(b.lastAt, a.lastAt); }
             });
+        }
+        return out;
+    }
+
+    /** Books whose title or author contains {@code q}, in the library's current order. */
+    public List<Book> search(int mode, String q) {
+        List<Book> all = sorted(mode);
+        if (q == null) return all;
+        String needle = Text.norm(q);
+        if (needle.length() == 0) return all;
+        List<Book> out = new ArrayList<Book>();
+        for (Book b : all) {
+            if (Text.norm(b.title).contains(needle) || Text.norm(b.author).contains(needle)) out.add(b);
         }
         return out;
     }
@@ -128,7 +151,9 @@ public class Library {
 
     public void remove(Book b) {
         books.remove(b);
-        pdf(b).delete();
+        file(b).delete();
+        // older builds stored every book as .pdf; make sure nothing is left behind
+        new File(dir("books"), b.id + ".pdf").delete();
         cover(b).delete();
         index(b).delete();
         marks(b).delete();

@@ -41,7 +41,7 @@ public class IndexFlow {
             return;
         }
         final boolean hash = book.id.equalsIgnoreCase(c.file.sha256);
-        final boolean size = Library.get(a).pdf(book).length() == c.file.size;
+        final boolean size = Library.get(a).file(book).length() == c.file.size;
         final Runnable attach = new Runnable() {
             public void run() {
                 if (Import.attach(a, book, c)) {

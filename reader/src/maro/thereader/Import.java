@@ -9,11 +9,12 @@ import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.security.MessageDigest;
 
-/** Bringing a file in: copy it, hash it, read its page count, and take its cover. */
+/** Bringing a file in: copy it, hash it, learn what it is, and take or draw its cover. */
 public class Import {
 
     public interface Done {
@@ -21,10 +22,13 @@ public class Import {
         void fail(String message);
     }
 
-    private static final java.util.concurrent.ExecutorService IO = java.util.concurrent.Executors.newSingleThreadExecutor();
+    private static final long MAX_FILE = 200L * 1024 * 1024;
+
+    private static final java.util.concurrent.ExecutorService IO =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
     private static final android.os.Handler UI = new android.os.Handler(android.os.Looper.getMainLooper());
 
-    /** Streams the picked PDF into private storage, hashing as it copies. */
+    /** Streams the picked file into private storage, hashing as it copies, then reads it. */
     public static void book(Context context, final Uri uri, final Done done) {
         final Context c = context.getApplicationContext();
         IO.execute(new Runnable() { public void run() {
@@ -32,31 +36,133 @@ public class Import {
             File staged = null;
             try {
                 final Book b = new Book();
-                b.title = displayName(c, uri);
+                final String fullName = rawName(c, uri);
+                b.title = stripExtension(fullName);
                 b.added = System.currentTimeMillis();
                 staged = File.createTempFile("incoming-", ".tmp", lib.dir("books"));
                 final MessageDigest md = MessageDigest.getInstance("SHA-256");
+                long total = 0;
                 try (InputStream in = c.getContentResolver().openInputStream(uri);
                      FileOutputStream out = new FileOutputStream(staged)) {
                     if (in == null) throw new java.io.IOException();
                     byte[] buf = new byte[65536];
                     int n;
-                    while ((n = in.read(buf)) != -1) { out.write(buf, 0, n); md.update(buf, 0, n); }
+                    while ((n = in.read(buf)) != -1) {
+                        total += n;
+                        if (total > MAX_FILE) throw new java.io.IOException("too large");
+                        out.write(buf, 0, n);
+                        md.update(buf, 0, n);
+                    }
                 }
+                if (total == 0) throw new java.io.IOException("empty");
                 StringBuilder sb = new StringBuilder();
                 for (byte x : md.digest()) sb.append(String.format(java.util.Locale.ROOT, "%02x", x));
                 b.id = sb.toString();
-                final File copy = staged;
-                UI.post(new Runnable() { public void run() {
-                    Book known = lib.byId(b.id);
-                    if (known != null) { copy.delete(); done.ok(known); return; }
-                    new Probe(c, copy, b, done).start();
-                }});
-            } catch (Exception e) {
+                b.format = detect(staged, extension(fullName));
+
+                Book known = lib.byId(b.id);
+                if (known != null) {
+                    final File copy = staged;
+                    final Book k = known;
+                    UI.post(new Runnable() { public void run() { copy.delete(); done.ok(k); }});
+                    return;
+                }
+
+                if (Book.PDF.equals(b.format)) {
+                    final File copy = staged;
+                    UI.post(new Runnable() { public void run() {
+                        new Probe(c, copy, b, done).start();
+                    }});
+                    return;
+                }
+
+                // a reflowable book: read what it says about itself, then store it
+                TextBook meta = null;
+                try {
+                    if (Book.EPUB.equals(b.format)) meta = Epub.meta(c, staged);
+                    else if (Book.HTML.equals(b.format)) {
+                        String t = Epub.htmlTitle(new String(readHead(staged, 128 * 1024), "UTF-8"));
+                        if (t != null && t.trim().length() > 0) {
+                            meta = new TextBook();
+                            meta.title = t.trim();
+                        }
+                    }
+                } catch (Throwable t) {
+                    final File copy = staged;
+                    UI.post(new Runnable() { public void run() {
+                        copy.delete();
+                        done.fail("تعذّر قراءة هذا الملف. قد يكون تالفًا أو ليس كتاب EPUB صالحًا.");
+                    }});
+                    return;
+                }
+                if (meta != null) {
+                    if (meta.title != null && meta.title.trim().length() > 0) b.title = meta.title.trim();
+                    if (meta.author != null) b.author = meta.author.trim();
+                    if (meta.lang != null) b.lang = meta.lang.trim();
+                }
+                if (b.title.trim().length() == 0) b.title = "كتاب";
+
+                Bitmap cover = meta == null ? null : meta.cover;
+                if (cover == null) cover = Cover.generate(b.title, b.author, 600, 850);
+                b.color = accentOf(cover);
+                Cover.save(cover, lib.cover(b));
+                if (cover != null && !cover.isRecycled()) cover.recycle();
+
+                if (!staged.renameTo(lib.file(b))) {
+                    final File copy = staged;
+                    UI.post(new Runnable() { public void run() {
+                        copy.delete();
+                        done.fail("تعذّر حفظ الكتاب في المكتبة.");
+                    }});
+                    return;
+                }
+                lib.add(b);
+                UI.post(new Runnable() { public void run() { done.ok(b); }});
+            } catch (Throwable e) {
                 if (staged != null) staged.delete();
                 UI.post(new Runnable() { public void run() { done.fail("تعذّر نسخ الملف إلى المكتبة."); }});
             }
         }});
+    }
+
+    /** The first bytes of a file, without ever failing on its size. */
+    static byte[] readHead(File f, int max) {
+        FileInputStream in = null;
+        try {
+            in = new FileInputStream(f);
+            byte[] buf = new byte[Math.max(64, max)];
+            int n = in.read(buf);
+            if (n <= 0) return new byte[0];
+            byte[] out = new byte[n];
+            System.arraycopy(buf, 0, out, 0, n);
+            return out;
+        } catch (Throwable t) {
+            return new byte[0];
+        } finally {
+            try { if (in != null) in.close(); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** What the bytes say the file is, when the name does not say it clearly. */
+    static String detect(File f, String ext) {
+        if ("epub".equals(ext)) return Book.EPUB;
+        if ("txt".equals(ext) || "text".equals(ext) || "md".equals(ext)) return Book.TXT;
+        if ("html".equals(ext) || "htm".equals(ext) || "xhtml".equals(ext)) return Book.HTML;
+        if ("pdf".equals(ext)) return Book.PDF;
+        byte[] head = new byte[8];
+        FileInputStream in = null;
+        int n = 0;
+        try {
+            in = new FileInputStream(f);
+            n = in.read(head);
+        } catch (Throwable ignored) {
+        } finally {
+            try { if (in != null) in.close(); } catch (Throwable ignored) {}
+        }
+        if (n >= 4 && head[0] == '%' && head[1] == 'P' && head[2] == 'D' && head[3] == 'F') return Book.PDF;
+        if (n >= 2 && head[0] == 'P' && head[1] == 'K') return Book.EPUB;
+        if (n >= 1 && (head[0] == '<')) return Book.HTML;
+        return Book.TXT;
     }
 
     private static class Probe implements RenderClient.Listener {
@@ -108,7 +214,7 @@ public class Import {
             if (existing != null) {
                 copy.delete(); if (bmp != null) bmp.recycle(); done.ok(existing); return;
             }
-            if (!copy.renameTo(lib.pdf(book))) {
+            if (!copy.renameTo(lib.file(book))) {
                 copy.delete(); if (bmp != null) bmp.recycle(); done.fail("تعذّر حفظ الكتاب في المكتبة."); return;
             }
             if (bmp != null) {
@@ -119,7 +225,7 @@ public class Import {
             }
             // Reuse an exact index already in private storage; never scan arbitrary user folders.
             IndexFile f = IndexFile.of(c, book);
-            if (f != null && book.id.equals(f.sha256) && lib.pdf(book).length() == f.size) {
+            if (f != null && book.id.equals(f.sha256) && lib.file(book).length() == f.size) {
                 if (!f.title.isEmpty()) book.title = f.title;
                 book.author = f.author;
             }
@@ -130,6 +236,7 @@ public class Import {
 
     /** A colour a cover can lend the app: the average of its coloured, non-paper pixels. */
     public static int accentOf(Bitmap bmp) {
+        if (bmp == null) return 0;
         long r = 0, g = 0, bl = 0, n = 0;
         int w = bmp.getWidth(), h = bmp.getHeight();
         int stepX = Math.max(1, w / 60), stepY = Math.max(1, h / 60);
@@ -147,7 +254,7 @@ public class Import {
         return Color.rgb((int) (r / n), (int) (g / n), (int) (bl / n));
     }
 
-    public static String displayName(Context c, Uri uri) {
+    static String rawName(Context c, Uri uri) {
         String name = null;
         try {
             Cursor cur = c.getContentResolver().query(uri, null, null, null, null);
@@ -159,9 +266,26 @@ public class Import {
         } catch (Throwable ignored) {}
         if (name == null) name = uri.getLastPathSegment();
         if (name == null) name = "كتاب";
+        return name;
+    }
+
+    public static String displayName(Context c, Uri uri) {
+        return stripExtension(rawName(c, uri));
+    }
+
+    static String stripExtension(String name) {
+        if (name == null) return "كتاب";
         int dot = name.lastIndexOf('.');
         if (dot > 0) name = name.substring(0, dot);
-        return name.trim();
+        String out = name.trim();
+        return out.length() == 0 ? "كتاب" : out;
+    }
+
+    static String extension(String name) {
+        if (name == null) return "";
+        int dot = name.lastIndexOf('.');
+        if (dot < 0 || dot == name.length() - 1) return "";
+        return name.substring(dot + 1).toLowerCase(java.util.Locale.ROOT);
     }
 
     /** A picked index file, read and checked, but not yet written anywhere. */

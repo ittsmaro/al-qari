@@ -69,15 +69,54 @@ public class SettingsActivity extends Activity {
                     }
                 }));
 
-        // ---- book surface: the book has its own night look, chosen here and kept here ----
-        section(col, "مظهر الكتاب");
-        card(col, segmented(new String[]{"فاتح", "ليلي"},
-                prefs.bookDark ? 1 : 0, new Pick() {
+        // ---- book surface: the page has its own paper, chosen here and kept here ----
+        section(col, "ورق الكتاب");
+        card(col, segmented(new String[]{"فاتح", "سيبيا", "ليلي"},
+                prefs.paper, new Pick() {
                     public void onPick(int i) {
-                        prefs.bookDark = i == 1;
+                        prefs.paper = i;
                         prefs.save(SettingsActivity.this);
                     }
                 }));
+
+        // ---- which way a swipe turns the page ----
+        section(col, "اتجاه السحب");
+        card(col, segmented(new String[]{"أفقي", "رأسي"}, prefs.swipe, new Pick() {
+            public void onPick(int i) {
+                prefs.swipe = i;
+                prefs.save(SettingsActivity.this);
+            }
+        }));
+
+        // ---- the reflowable books' own type ----
+        section(col, "النصوص");
+        LinearLayout textCard = card(col, null);
+        TextView textHead = Ui.text(this, "حجم الخط", Ui.T2, Ui.ink, Ui.medium());
+        textCard.addView(textHead);
+        int sizeSel = 1;
+        if (prefs.textSize <= 16.5f) sizeSel = 0;
+        else if (prefs.textSize >= 25.5f) sizeSel = 3;
+        else if (prefs.textSize >= 20.5f) sizeSel = 2;
+        textCard.addView(segmented(new String[]{"صغير", "عادي", "كبير", "أكبر"}, sizeSel, new Pick() {
+            public void onPick(int i) {
+                float[] v = {15f, 18f, 21f, 26f};
+                prefs.textSize = v[i];
+                prefs.save(SettingsActivity.this);
+            }
+        }));
+        TextView marginHead = Ui.text(this, "الهوامش", Ui.T2, Ui.ink, Ui.medium());
+        marginHead.setPadding(0, Ui.dp(14), 0, 0);
+        textCard.addView(marginHead);
+        int marginSel = 1;
+        if (prefs.margin <= 16) marginSel = 0;
+        else if (prefs.margin >= 32) marginSel = 2;
+        textCard.addView(segmented(new String[]{"ضيقة", "عادية", "واسعة"}, marginSel, new Pick() {
+            public void onPick(int i) {
+                int[] v = {14, 20, 32};
+                prefs.margin = v[i];
+                prefs.save(SettingsActivity.this);
+            }
+        }));
 
         // ---- brightness ----
         section(col, "سطوع الشاشة");
@@ -182,8 +221,9 @@ public class SettingsActivity extends Activity {
         about.setPadding(Ui.dp(18), Ui.dp(18), Ui.dp(18), Ui.dp(18));
         TextView name = Ui.text(this, "القارئ", Ui.T3, Ui.ink, Ui.bold());
         about.addView(name);
-        TextView meta = Ui.text(this, "قارئ كتب PDF: مكتبتك الخاصة، وعلامات وفهرس لكل كتاب.\n"
-                + "كل شيء في الجهاز، بلا صلاحيات ولا اتصال.", Ui.T2, Ui.ink2, Ui.regular());
+        TextView meta = Ui.text(this, "قارئ كتب: PDF وEPUB والنصوص وصفحات HTML. مكتبتك الخاصة،\n"
+                + "وفهرس وإشارات وملاحظات لكل كتاب. كل شيء في الجهاز، بلا صلاحيات ولا اتصال.",
+                Ui.T2, Ui.ink2, Ui.regular());
         meta.setLineSpacing(Ui.dp(3f), 1f);
         meta.setPadding(0, Ui.dp(8), 0, 0);
         about.addView(meta);

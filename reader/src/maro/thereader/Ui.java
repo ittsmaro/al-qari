@@ -166,6 +166,82 @@ public final class Ui {
                 .setInterpolator(new android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f)).start();
     }
 
+
+    // ---- paper: what a book page is drawn on -------------------------------------
+
+    public static final int PAPER_LIGHT = 0, PAPER_SEPIA = 1, PAPER_NIGHT = 2;
+
+    public static int paperColor(int mode) {
+        if (mode == PAPER_NIGHT) return 0xFF12140F;
+        if (mode == PAPER_SEPIA) return 0xFFF2E7D1;
+        return 0xFFFDFBF5;
+    }
+
+    public static int paperInk(int mode) {
+        if (mode == PAPER_NIGHT) return 0xFFE5E1D7;
+        if (mode == PAPER_SEPIA) return 0xFF3B2F1F;
+        return 0xFF1F1D18;
+    }
+
+    public static int paperInk2(int mode) {
+        if (mode == PAPER_NIGHT) return 0xFF9C978B;
+        if (mode == PAPER_SEPIA) return 0xFF7A6A52;
+        return 0xFF6C655A;
+    }
+
+    public static boolean paperDark(int mode) { return mode == PAPER_NIGHT; }
+
+    /** A tint for chrome that sits on the paper: separators and quiet labels. */
+    public static int paperHair(int mode) {
+        return paperDark(mode) ? 0x22FFFFFF : 0x18000000;
+    }
+
+
+    // ---- small controls shared by the reader's panels -----------------------------
+
+    public interface Pick { void onPick(int index); }
+
+    /** A pill of choices: the selected one sits on the raised surface. */
+    public static android.view.View segmented(Context c, String[] labels, int selected, final Pick cb) {
+        final android.widget.LinearLayout row = new android.widget.LinearLayout(c);
+        row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        row.setBackground(round(withAlpha(ink2, dark ? 40 : 26), dp(c, 12), 0, 0));
+        row.setPadding(dp(c, 3), dp(c, 3), dp(c, 3), dp(c, 3));
+        final TextView[] views = new TextView[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            final int idx = i;
+            final TextView t = text(c, labels[i], T2, ink2, semibold());
+            t.setGravity(android.view.Gravity.CENTER);
+            t.setPadding(0, dp(c, 9), 0, dp(c, 9));
+            views[i] = t;
+            t.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) {
+                    for (int k = 0; k < views.length; k++) paintSegment(views[k], k == idx);
+                    cb.onPick(idx);
+                }
+            });
+            row.addView(t, new android.widget.LinearLayout.LayoutParams(0,
+                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        for (int i = 0; i < views.length; i++) paintSegment(views[i], i == selected);
+        return row;
+    }
+
+    private static void paintSegment(TextView t, boolean on) {
+        Context c = t.getContext();
+        t.setTextColor(on ? primary : ink2);
+        t.setBackground(on ? round(surface3, dp(c, 9), 0, 0) : null);
+        t.setElevation(on ? dp(c, 1) : 0);
+    }
+
+    /** A quiet row label above a group of controls. */
+    public static TextView label(Context c, String s) {
+        TextView t = text(c, s, T1, ink2, semibold());
+        t.setPadding(dp(c, 4), 0, dp(c, 4), dp(c, 8));
+        return t;
+    }
+
     // ---- system bars -------------------------------------------------------
 
     /** The status and navigation bars are part of the app: visible, tinted with the

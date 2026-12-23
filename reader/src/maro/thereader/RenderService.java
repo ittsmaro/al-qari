@@ -55,7 +55,7 @@ public class RenderService extends Service {
     private int pageCount;
     private float openWpt = 439f, openHpt = 644f;
 
-    private boolean dark;
+    private int mode = 0;
     private volatile int gen = 0;
     private int seq = 0;
     private long lastTouch = System.currentTimeMillis();
@@ -63,7 +63,7 @@ public class RenderService extends Service {
     private static class Job {
         Messenger reply;
         ParcelFileDescriptor fd;
-        boolean dark;
+        int mode;
         int type, gen, page, bucket, col, row, prio, seq, screenW;
         float wpt, hpt;
     }
@@ -142,7 +142,7 @@ public class RenderService extends Service {
                 stopSelf();
                 break;
             case C_DARK:
-                dark = b.getBoolean("dark", false);
+                mode = b.getInt("mode", 0);
                 break;
         }
     }
@@ -152,7 +152,7 @@ public class RenderService extends Service {
     private void post(int type, Bundle b, int prio) {
         Job j = new Job();
         j.reply = owner;
-        j.dark = b.getBoolean("dark", dark);
+        j.mode = b.getInt("mode", mode);
         j.type = type;
         j.gen = b.getInt("gen", 0);
         j.page = b.getInt("page", 0);
@@ -286,22 +286,29 @@ public class RenderService extends Service {
         } catch (Throwable t) { Log.w(TAG, "size " + j.page, t); }
     }
 
-    /** Dark mode is an inversion of the rendered pixels, not a tint over them:
-     *  the scan is 1-bit, so inverting keeps every stroke and flips paper and ink. */
+    /** Night is an inversion of the rendered pixels, not a tint over them: the scan is
+     *  1-bit, so inverting keeps every stroke and flips paper and ink. Sepia warms the
+     *  paper without touching the contrast of the text. */
     private static final Paint INVERT = new Paint();
+    private static final Paint SEPIA = new Paint();
     static {
         INVERT.setColorFilter(new ColorMatrixColorFilter(new ColorMatrix(new float[]{
                 -1, 0, 0, 0, 255,
                  0, -1, 0, 0, 255,
                  0, 0, -1, 0, 255,
                  0, 0, 0, 1, 0})));
+        SEPIA.setColorFilter(new ColorMatrixColorFilter(new ColorMatrix(new float[]{
+                1f, 0, 0, 0, 0,
+                0, 0.968f, 0, 0, 5,
+                0, 0, 0.862f, 0, 13,
+                0, 0, 0, 1, 0})));
     }
 
-    private Bitmap finish(Bitmap bmp, boolean invert) {
-        if (!invert) return bmp;
+    private Bitmap finish(Bitmap bmp, int mode) {
+        if (mode == 0) return bmp;
         Bitmap out = Bitmap.createBitmap(bmp.getWidth(), bmp.getHeight(), Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);
-        c.drawBitmap(bmp, 0, 0, INVERT);
+        c.drawBitmap(bmp, 0, 0, mode == 2 ? INVERT : SEPIA);
         bmp.recycle();
         return out;
     }
@@ -324,7 +331,7 @@ public class RenderService extends Service {
         m.setScale(scale, scale);
         m.postTranslate(-x0, -y0);
         p.render(bmp, new Rect(0, 0, w, h), m, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
-        bmp = finish(bmp, j.dark);
+        bmp = finish(bmp, j.mode);
         Bundle b = new Bundle();
         b.putInt("gen", j.gen);
         b.putInt("page", j.page);
@@ -350,7 +357,7 @@ public class RenderService extends Service {
         Matrix m = new Matrix();
         m.setScale(scale, scale);
         p.render(bmp, null, m, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
-        bmp = finish(bmp, j.dark);
+        bmp = finish(bmp, j.mode);
         Bundle b = new Bundle();
         b.putInt("gen", j.gen);
         b.putInt("page", j.page);

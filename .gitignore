@@ -1,0 +1,6 @@
+reader/out/
+reader/waqfat-reader.apk
+reader/debug.keystore
+*.apk
+*.keystore
+*.idsig

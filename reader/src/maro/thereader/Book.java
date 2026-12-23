@@ -5,14 +5,20 @@ import org.json.JSONObject;
 /** One book in the library: its file, its identity, and where the reader left it. */
 public class Book {
 
-    public String id = "";          // sha256 of the pdf, also the file name
+    public static final String PDF = "pdf", EPUB = "epub", TXT = "txt", HTML = "html";
+
+    public String id = "";          // sha256 of the file, also the file name
     public String title = "";
     public String author = "";
+    public String format = PDF;     // pdf, epub, txt, html
+    public String lang = "";        // language code as the file declares it, "" when unknown
     public int pages = 0;
     public int color = 0;           // accent taken from the cover, 0 when none could be found
     public long added = 0L;
     public int lastPage = 0;        // 0-based
     public long lastAt = 0L;
+
+    public boolean text() { return EPUB.equals(format) || TXT.equals(format) || HTML.equals(format); }
 
     public float progress() {
         if (pages <= 0 || lastAt <= 0) return 0f;
@@ -27,6 +33,8 @@ public class Book {
             o.put("id", id);
             o.put("title", title);
             o.put("author", author);
+            o.put("format", format);
+            o.put("lang", lang);
             o.put("pages", pages);
             o.put("color", color);
             o.put("added", added);
@@ -41,6 +49,9 @@ public class Book {
         b.id = o.optString("id", "");
         b.title = o.optString("title", "");
         b.author = o.optString("author", "");
+        b.format = o.optString("format", PDF);
+        if (b.format.length() == 0) b.format = PDF;
+        b.lang = o.optString("lang", "");
         b.pages = o.optInt("pages", 0);
         b.color = o.optInt("color", 0);
         b.added = o.optLong("added", 0L);

@@ -63,6 +63,8 @@ public class PageView extends View {
     private long turnStart;
     private int turnDir = 1;
     private int turnMode = Prefs.TURN_SLIDE;
+    /** Which way a swipe has to travel to turn the page: across, or up and down. */
+    private int swipe = Prefs.SWIPE_HORIZONTAL;
     private Runnable ticker;
 
     public PageView(Context c) {
@@ -73,6 +75,13 @@ public class PageView extends View {
 
             @Override public boolean onSingleTapUp(MotionEvent e) {
                 if (zoom > 1.05f) return true;
+                if (swipe == Prefs.SWIPE_VERTICAL) {
+                    float y = e.getY();
+                    if (y < getHeight() * 0.34f) { if (host != null) host.onTurn(1); }
+                    else if (y > getHeight() * 0.66f) { if (host != null) host.onTurn(-1); }
+                    else if (host != null) host.onToggleChrome();
+                    return true;
+                }
                 float x = e.getX();
                 if (x < getWidth() * 0.38f) { if (host != null) host.onTurn(1); }
                 else if (x > getWidth() * 0.62f) { if (host != null) host.onTurn(-1); }
@@ -88,6 +97,12 @@ public class PageView extends View {
 
             @Override public boolean onFling(MotionEvent a, MotionEvent b, float vx, float vy) {
                 if (zoom > 1.05f || a == null || b == null) return false;
+                if (swipe == Prefs.SWIPE_VERTICAL) {
+                    float dy = b.getY() - a.getY();
+                    if (Math.abs(dy) < 60f || Math.abs(vy) < 180f) return false;
+                    if (host != null) host.onTurn(dy < 0 ? 1 : -1);
+                    return true;
+                }
                 float dx = b.getX() - a.getX();
                 if (Math.abs(dx) < 60f || Math.abs(vx) < 180f) return false;
                 if (dx > 0) { if (host != null) host.onTurn(1); }
@@ -109,6 +124,7 @@ public class PageView extends View {
 
     public void setHost(Host h) { host = h; }
     public void setTurnMode(int m) { turnMode = m; }
+    public void setSwipe(int s) { swipe = s; }
     public void setDim(float d) { dim = d; invalidate(); }
     public void setPaperDark(boolean d) { paperDark = d; invalidate(); }
     public int index() { return index; }
@@ -246,24 +262,38 @@ public class PageView extends View {
         }
         int W = getWidth();
         if (turning && turnMode == Prefs.TURN_FADE) {
-            if (outIndex >= 0) drawPage(c, outIndex, outWpt, outHpt, 0f, 1f - p);
-            drawPage(c, index, wpt, hpt, 0f, p);
+            if (outIndex >= 0) drawPage(c, outIndex, outWpt, outHpt, 0f, 0f, 1f - p);
+            drawPage(c, index, wpt, hpt, 0f, 0f, p);
         } else if (turning && outIndex >= 0) {
-            float inDx = turnDir * -W * (1f - p);
-            float outDx = turnDir * W * p;
             float inS = 0.984f + 0.016f * p;      // the arriving page settles into place
             float outS = 1f - 0.055f * p;          // the leaving page recedes
-            int s1 = c.save();
-            c.scale(inS, inS, W / 2f, getHeight() / 2f);
-            drawPage(c, index, wpt, hpt, inDx, 1f);
-            c.restoreToCount(s1);
-            drawSeam(c, inDx + (turnDir > 0 ? W : 0f), p);
-            int s2 = c.save();
-            c.scale(outS, outS, turnDir > 0 ? 0f : W, getHeight() / 2f);
-            drawPage(c, outIndex, outWpt, outHpt, outDx, 1f - 0.12f * p);
-            c.restoreToCount(s2);
+            if (swipe == Prefs.SWIPE_VERTICAL) {
+                int H = getHeight();
+                float inDy = turnDir * H * (1f - p);
+                float outDy = turnDir * -H * p;
+                int s1 = c.save();
+                c.scale(inS, inS, W / 2f, H / 2f);
+                drawPage(c, index, wpt, hpt, 0f, inDy, 1f);
+                c.restoreToCount(s1);
+                int s2 = c.save();
+                c.scale(outS, outS, W / 2f, turnDir > 0 ? H : 0f);
+                drawPage(c, outIndex, outWpt, outHpt, 0f, outDy, 1f - 0.12f * p);
+                c.restoreToCount(s2);
+            } else {
+                float inDx = turnDir * -W * (1f - p);
+                float outDx = turnDir * W * p;
+                int s1 = c.save();
+                c.scale(inS, inS, W / 2f, getHeight() / 2f);
+                drawPage(c, index, wpt, hpt, inDx, 0f, 1f);
+                c.restoreToCount(s1);
+                drawSeam(c, inDx + (turnDir > 0 ? W : 0f), p);
+                int s2 = c.save();
+                c.scale(outS, outS, turnDir > 0 ? 0f : W, getHeight() / 2f);
+                drawPage(c, outIndex, outWpt, outHpt, outDx, 0f, 1f - 0.12f * p);
+                c.restoreToCount(s2);
+            }
         } else {
-            drawPage(c, index, wpt, hpt, 0f, 1f);
+            drawPage(c, index, wpt, hpt, 0f, 0f, 1f);
         }
     }
 
@@ -279,12 +309,12 @@ public class PageView extends View {
         edge.setShader(null);
     }
 
-    private void drawPage(Canvas c, int idx, float pw, float ph, float dx, float alpha) {
+    private void drawPage(Canvas c, int idx, float pw, float ph, float dx, float dy, float alpha) {
         if (idx < 0) return;
         float pageW = getWidth() * zoom;
         float pageH = pageW * (ph / pw);
         float ox = (getWidth() - pageW) / 2f + panX + dx;
-        float oy = (getHeight() - pageH) / 2f + panY;
+        float oy = (getHeight() - pageH) / 2f + panY + dy;
         if (zoom > 1.02f && pageH > getHeight()) oy = Math.min(0f, Math.max(getHeight() - pageH, oy));
 
         int save = alpha < 0.999f ? c.saveLayerAlpha(0, 0, getWidth(), getHeight(), (int) (alpha * 255)) : c.save();

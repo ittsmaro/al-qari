@@ -72,7 +72,7 @@ public class RenderClient {
             remote = new Messenger(binder);
             binding = false;
             Log.i(TAG, "connected");
-            sendDark();
+            sendMode();
             if (doc != null) sendOpen();
         }
         public void onServiceDisconnected(ComponentName n) {
@@ -124,17 +124,18 @@ public class RenderClient {
         binding = false;
     }
 
-    private boolean dark;
+    private int mode = 0;
 
-    public void setDark(boolean d) {
-        dark = d;
-        sendDark();
+    /** 0 light, 1 sepia, 2 night: how the page itself is drawn. */
+    public void setMode(int m) {
+        mode = m;
+        sendMode();
     }
 
-    private void sendDark() {
+    private void sendMode() {
         if (remote == null) return;
         Bundle b = new Bundle();
-        b.putBoolean("dark", dark);
+        b.putInt("mode", mode);
         send(RenderService.C_DARK, b);
     }
 
@@ -163,7 +164,7 @@ public class RenderClient {
         b.putInt("row", row);
         b.putInt("screenW", screenW);
         b.putInt("prio", prio);
-        b.putBoolean("dark", dark);
+        b.putInt("mode", mode);
         send(RenderService.C_TILE, b);
     }
 
@@ -173,7 +174,7 @@ public class RenderClient {
         b.putInt("page", page);
         b.putInt("screenW", screenW);
         b.putInt("prio", prio);
-        b.putBoolean("dark", dark);
+        b.putInt("mode", mode);
         send(RenderService.C_THUMB, b);
     }
 
