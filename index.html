@@ -158,7 +158,7 @@
 
     var savedLang = null, savedTheme = null;
     try { savedLang = localStorage.getItem('qari-lang'); savedTheme = localStorage.getItem('qari-theme'); } catch (e) {}
-    applyLang(savedLang || ((navigator.language || 'en').toLowerCase().indexOf('ar') === 0 ? 'ar' : 'en'));
+    applyLang(savedLang || 'ar');
     applyTheme(savedTheme || 'auto');
 
     langBtn.addEventListener('click', function () {
