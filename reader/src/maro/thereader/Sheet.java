@@ -50,7 +50,7 @@ public class Sheet {
         container.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
 
         View scrim = new View(a);
-        scrim.setBackgroundColor(0x8A000000);
+        scrim.setBackgroundColor(0xA6000000);   // 65% black: the page behind reads as a hint, not as text
         scrim.setAlpha(0f);
         container.addView(scrim, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT));

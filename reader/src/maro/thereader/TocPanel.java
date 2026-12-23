@@ -70,7 +70,7 @@ public class TocPanel {
 
         ScrollView sc = new ScrollView(a);
         sc.setClipToPadding(false);
-        sc.setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 24));
+        sc.setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 24) + navInset(a));
         LinearLayout list = new LinearLayout(a);
         list.setOrientation(LinearLayout.VERTICAL);
         list.setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
@@ -138,6 +138,21 @@ public class TocPanel {
             }
         });
         return box;
+    }
+
+    /** How much of the screen the navigation bar keeps for itself. */
+    private static int navInset(Activity a) {
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 23) {
+                android.view.WindowInsets in = a.getWindow().getDecorView().getRootWindowInsets();
+                if (in != null) {
+                    if (android.os.Build.VERSION.SDK_INT >= 30)
+                        return in.getInsets(android.view.WindowInsets.Type.navigationBars()).bottom;
+                    return in.getSystemWindowInsetBottom();
+                }
+            }
+        } catch (Throwable ignored) {}
+        return 0;
     }
 
     private static View empty(Activity a, String title, String body, String action, final Runnable run) {
