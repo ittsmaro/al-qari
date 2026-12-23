@@ -9,7 +9,7 @@ import zipfile
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "test-books")
 
-AR_TITLE = "قصة قصيرة"
+AR_TITLE = "قصة عربية"
 AR_BODY = """<p>في مدينةٍ قديمةٍ على ضفة النهر، كان رجلٌ يمشي كلَّ صباحٍ إلى سوقها،
 يحمل دفترًا صغيرًا ويسأل الناس عن حكاياتهم.</p>
 <p>قال له بائع الخبز: «الحكايات لا تُشترى، لكنها تُحكى لمن يستمع».</p>
@@ -18,7 +18,7 @@ AR_BODY = """<p>في مدينةٍ قديمةٍ على ضفة النهر، كان
 ما زالت تقف بعد أن رحل من غرسها.</p>
 <p>وعند الغروب، أغلق الدفتر، وقال: «غدًا أعود».</p>"""
 
-EN_TITLE = "A Short Story"
+EN_TITLE = "An English Story"
 EN_BODY = """<p>The old road ran past three fields and a broken wall. Nobody used it in winter.</p>
 <p>On the first warm morning of the year a boy walked it with a bag of books,
 stopping now and then to read a page aloud to nobody in particular.</p>
@@ -126,8 +126,8 @@ def main():
         f.write("ملاحظات\n\n" + AR_BODY.replace("<p>", "").replace("</p>", "\n") + "\n" + EN_BODY.replace("<p>", "").replace("</p>", "\n"))
     with open(os.path.join(OUT, "page.html"), "w", encoding="utf-8") as f:
         f.write("""<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<title>%s</title></head><body><h1>%s</h1>%s</body></html>""" % (AR_TITLE, AR_TITLE, AR_BODY))
-    fb2(os.path.join(OUT, "story.fb2"), AR_TITLE, AR_BODY)
+<title>%s</title></head><body><h1>%s</h1>%s</body></html>""" % ("صفحة عربية", "صفحة عربية", AR_BODY))
+    fb2(os.path.join(OUT, "story.fb2"), "حكاية", AR_BODY)
     docx(os.path.join(OUT, "paper.docx"), AR_TITLE, AR_BODY)
     pdf(os.path.join(OUT, "doc.pdf"), "Al-Qari sample PDF")
     for name in sorted(os.listdir(OUT)):

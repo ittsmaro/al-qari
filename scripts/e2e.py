@@ -23,16 +23,17 @@ LOGS = os.path.join(os.getcwd(), "logs")
 DEV_DIR = "/sdcard/Download"
 PRIV_DIR = "/data/data/maro.thereader/files/in"   # the app reads its own data folder; root puts the files there
 
+# file, mime, and the title the library will show (a book brings its own title with it)
 BOOKS_ON_DEVICE = [
-    ("ar-story.epub", "application/epub+zip"),
-    ("en-story.epub", "application/epub+zip"),
-    ("notes.txt", "text/plain"),
-    ("page.html", "text/html"),
-    ("story.fb2", "application/x-fictionbook+xml"),
-    ("paper.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
-    ("pride.mobi", "application/x-mobipocket-ebook"),
-    ("pride.azw3", "application/vnd.amazon.ebook"),
-    ("doc.pdf", "application/pdf"),
+    ("ar-story.epub", "application/epub+zip", "قصة عربية"),
+    ("en-story.epub", "application/epub+zip", "An English Story"),
+    ("notes.txt", "text/plain", "notes"),
+    ("page.html", "text/html", "صفحة عربية"),
+    ("story.fb2", "application/x-fictionbook+xml", "حكاية"),
+    ("paper.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "paper"),
+    ("pride.mobi", "application/x-mobipocket-ebook", "Pride and Prejudice"),
+    ("pride.azw3", "application/vnd.amazon.ebook", "Pride and Prejudice"),
+    ("doc.pdf", "application/pdf", "doc"),
 ]
 
 results = []
@@ -241,20 +242,20 @@ def main():
     record("install", True)
 
     adb("shell mkdir -p " + DEV_DIR, check=False)
-    for name, _ in BOOKS_ON_DEVICE:
+    for name, _, _ in BOOKS_ON_DEVICE:
         adb("push %s %s/%s" % (os.path.join(BOOKS, name), DEV_DIR, name), check=False)
     # root can write straight into the app's private folder, which the app always reads
     adb("root", check=False)
     time.sleep(3)
     adb("wait-for-device", check=False)
     adb("shell mkdir -p " + PRIV_DIR, check=False)
-    for name, _ in BOOKS_ON_DEVICE:
+    for name, _, _ in BOOKS_ON_DEVICE:
         adb("push %s %s/%s" % (os.path.join(BOOKS, name), PRIV_DIR, name), check=False)
     adb("shell chmod 644 %s/*" % PRIV_DIR, check=False)
     print("private folder:\n" + adb("shell ls -l " + PRIV_DIR).stdout[:400])
     listing = adb("shell ls -l " + DEV_DIR).stdout
     print("device folder:\n" + listing[:800])
-    have = all(name in listing for name, _ in BOOKS_ON_DEVICE)
+    have = all(name in listing for name, _, _ in BOOKS_ON_DEVICE)
     record("push-books", have, "%d files on the device" % listing.count("\n"))
 
     adb("logcat -c")
@@ -266,8 +267,7 @@ def main():
     record("launch", ok and in_front(), "" if ok else front().strip()[:160])
 
     # ---- import every format the way a person does: the system file picker ----
-    for name, mime in BOOKS_ON_DEVICE:
-        title = name.rsplit(".", 1)[0]
+    for name, mime, title in BOOKS_ON_DEVICE:
         # the file arrives the way a file manager hands one over: a view intent with a uri
         started = adb("shell am start -a android.intent.action.VIEW -d file://%s/%s -t %s "
                       "--grant-read-uri-permission -n %s/.LibraryActivity" % (PRIV_DIR, name, mime, PKG))
@@ -281,7 +281,7 @@ def main():
             continue
         if not pick_file(name):
             record("import-" + name, False, "the picker never showed " + name)
-            shot("02-picker-" + title)
+            shot("02-picker-" + name.rsplit(".", 1)[0])
             adb("shell input keyevent KEYCODE_BACK")
             time.sleep(1)
             continue
@@ -292,7 +292,7 @@ def main():
                 break
             time.sleep(1)
         here = in_front()
-        shot("02-import-" + title)
+        shot("02-import-" + name.rsplit(".", 1)[0])
         crash = crash_so_far("import-" + title)
         note = ""
         if not (here and found and not crash):
@@ -307,7 +307,7 @@ def main():
         record("import-" + name, here and found and not crash, note)
 
     # ---- read each book: open, turn pages, prove the page changed ----
-    for name, _ in BOOKS_ON_DEVICE:
+    for name, _, _ in BOOKS_ON_DEVICE:
         title = name.rsplit(".", 1)[0]
         if not tap_text(title, tries=8, contains=True):
             record("open-" + name, False, "no card titled " + title)
@@ -316,7 +316,7 @@ def main():
         here = in_front()
         reveal()
         label = page_label()
-        shot("03-read-" + title)
+        shot("03-read-" + name.rsplit(".", 1)[0])
         crash = crash_so_far("read-" + title)
         record("open-" + name, here and label is not None and not crash,
                "" if here and label is not None and not crash else ((crash or "") + " reader=%s" % (label,)))
@@ -337,18 +337,18 @@ def main():
                 if now and now[0] != start:
                     moved = True
                     break
-            shot("04-turned-" + title)
+            shot("04-turned-" + name.rsplit(".", 1)[0])
             record("turn-" + name, moved, "" if moved else "the page counter never changed from %s" % (start,))
             if not moved:
-                adb("logcat -d > %s/noturn-%s.txt" % (LOGS, title))
-                shot("05-hang-" + title)
+                adb("logcat -d > %s/noturn-%s.txt" % (LOGS, name))
+                shot("05-hang-" + name.rsplit(".", 1)[0])
 
         # the contents panel
         tap(540, 960)
         time.sleep(1)
         if tap_desc("الفهرس"):
             time.sleep(2)
-            shot("06-toc-" + title)
+            shot("06-toc-" + name.rsplit(".", 1)[0])
             root = dump()
             entries = 0
             if root is not None:
@@ -368,7 +368,7 @@ def main():
         if tap_desc("البحث في الكتاب"):
             adb("shell input text 'the'")
             time.sleep(2)
-            shot("07-search-" + title)
+            shot("07-search-" + name.rsplit(".", 1)[0])
             record("search-" + name, True)
             adb("shell input keyevent KEYCODE_BACK")
             time.sleep(1)
