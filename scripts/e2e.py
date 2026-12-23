@@ -339,6 +339,9 @@ def main():
         elif label is not None:
             start = label[0]
             moved = False
+            # the chrome sits over the page and takes the touch, so it has to be out of the way
+            tap(540, 960)
+            time.sleep(0.8)
             # a book may turn sideways or up and down, and either direction may be the one
             gestures = [(850, 1000, 220, 1000), (220, 1000, 850, 1000),
                         (540, 1400, 540, 600), (540, 600, 540, 1400)]
