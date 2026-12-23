@@ -231,6 +231,12 @@ def wait_front(seconds=15):
     return False
 
 
+def imports_ok():
+    """How many books the app has said it imported, from its own log."""
+    out = sh("adb logcat -d -s Qari:I").stdout
+    return out.count("import ok:")
+
+
 def crash_so_far(tag):
     out = sh("adb logcat -d -v brief").stdout
     bad = [l for l in out.splitlines()
@@ -286,17 +292,18 @@ def main():
         started = adb("shell am start -a android.intent.action.VIEW -d file://%s/%s -t %s "
                       "--grant-read-uri-permission -n %s/.LibraryActivity" % (PRIV_DIR, name, mime, PKG))
         print("   am start:", (started.stdout or "").strip()[:100], (started.stderr or "").strip()[:100])
+        before = imports_ok()
         for attempt in range(2):
             for _ in range(20):
-                if find(contains=title) is not None:
+                if imports_ok() > before:
                     break
                 time.sleep(1)
-            if find(contains=title) is not None:
+            if imports_ok() > before:
                 break
             adb("shell am start -a android.intent.action.VIEW -d file://%s/%s -t %s "
                 "--grant-read-uri-permission -n %s/.LibraryActivity" % (PRIV_DIR, name, mime, PKG))
             time.sleep(2)
-        if find(contains=title) is not None:
+        if imports_ok() > before:
             record("import-" + name, True, "through the view intent")
             continue
         if not pick_file(name):

@@ -70,6 +70,7 @@ public class LibraryActivity extends Activity {
         Snack.show(root, L.t("جارٍ استيراد الكتاب…"), null, null, 40);
         Import.book(this, uri, new Import.Done() {
             public void ok(Book b) {
+                android.util.Log.i("Qari", "import ok: " + b.title);
                 if (!isDestroyed()) {
                     refresh();
                     Snack.show(root, L.t("في المكتبة: ") + b.title, null, null, 40);
