@@ -42,7 +42,7 @@ public class IndexActivity extends Activity {
         super.onCreate(b);
         prefs = Prefs.get(this);
         appliedDark = prefs.isDark(this);
-        Ui.init(this, appliedDark);
+        Ui.init(this, appliedDark, prefs.palette);
         scale = prefs.indexScale;
         book = Library.get(this).byId(getIntent().getStringExtra("book"));
         if (book == null) { finish(); return; }

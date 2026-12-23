@@ -30,6 +30,7 @@ public class LibraryActivity extends Activity {
 
     private Prefs prefs;
     private boolean appliedDark;
+    private int appliedPalette;
     private FrameLayout root;
     private LinearLayout content;
     private TextView countLabel;
@@ -46,14 +47,15 @@ public class LibraryActivity extends Activity {
         if (b != null) pendingIndexId = b.getString("pendingIndexId");
         prefs = Prefs.get(this);
         appliedDark = prefs.isDark(this);
-        Ui.init(this, appliedDark);
+        appliedPalette = prefs.palette;
+        Ui.init(this, appliedDark, prefs.palette);
         setContentView(build());
         Ui.applySystemBars(this);
     }
 
     @Override protected void onResume() {
         super.onResume();
-        if (appliedDark != prefs.isDark(this)) { recreate(); return; }
+        if (appliedDark != prefs.isDark(this) || appliedPalette != prefs.palette) { recreate(); return; }
         Ui.applySystemBars(this);
         refresh();
     }

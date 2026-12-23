@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -19,7 +20,7 @@ public class SettingsActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         prefs = Prefs.get(this);
-        Ui.init(this, prefs.isDark(this));
+        Ui.init(this, prefs.isDark(this), prefs.palette);
         setContentView(build());
         getWindow().getDecorView().setBackgroundColor(Ui.surface);
         Ui.applySystemBars(this);
@@ -68,6 +69,10 @@ public class SettingsActivity extends Activity {
                         recreate();
                     }
                 }));
+
+        // ---- the colour set the whole app wears ----
+        section(col, "ألوان التطبيق");
+        card(col, paletteRow());
 
         // ---- book surface: the page has its own paper, chosen here and kept here ----
         section(col, "ورق الكتاب");
@@ -234,6 +239,48 @@ public class SettingsActivity extends Activity {
         v.setPadding(0, Ui.dp(14), 0, 0);
         about.addView(v);
         return root;
+    }
+
+    /** Six swatches: the page of each set with its accent in the middle. */
+    private View paletteRow() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        int sets = Ui.PALETTES.length / 2;
+        for (int i = 0; i < sets; i++) {
+            final int which = i;
+            final int[] set = Ui.PALETTES[i * 2 + (Ui.dark ? 1 : 0)];
+            boolean on = prefs.palette == i;
+
+            FrameLayout swatch = new FrameLayout(this);
+            View page = new View(this);
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+            g.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            g.setColor(set[0]);
+            g.setStroke(Math.max(1, Ui.dp(on ? 2.5f : 1f)), on ? set[5] : Ui.withAlpha(Ui.outline, 220));
+            page.setBackground(g);
+            swatch.addView(page, new FrameLayout.LayoutParams(Ui.dp(44), Ui.dp(44), Gravity.CENTER));
+
+            View dot = new View(this);
+            android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+            d.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            d.setColor(set[5]);
+            dot.setBackground(d);
+            swatch.addView(dot, new FrameLayout.LayoutParams(Ui.dp(16), Ui.dp(16), Gravity.CENTER));
+
+            swatch.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) {
+                    prefs.palette = which;
+                    prefs.save(SettingsActivity.this);
+                    recreate();
+                }
+            });
+            Ui.press(swatch);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(52), 1f);
+            row.addView(swatch, lp);
+        }
+        return row;
     }
 
     private interface Pick { void onPick(int i); }

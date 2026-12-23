@@ -10,7 +10,7 @@ rm -rf $OUT; mkdir -p $OUT/classes $OUT/dex $OUT/gen $OUT/res
 $BT/aapt2 compile --dir $APP/res -o $OUT/res.zip
 $BT/aapt2 link -o $OUT/base.apk -I $PLAT --manifest $APP/AndroidManifest.xml \
   -A $APP/assets --min-sdk-version 26 --target-sdk-version 36 \
-  --version-code 13 --version-name 2.3 -0 pdf --auto-add-overlay \
+  --version-code 14 --version-name 2.4 -0 pdf --auto-add-overlay \
   --java $OUT/gen $OUT/res.zip
 $JDK/bin/javac -encoding UTF-8 -source 8 -target 8 -bootclasspath $PLAT -nowarn \
   -d $OUT/classes $(find $APP/src -name '*.java') $(find $OUT/gen -name '*.java') > $OUT/javac.log 2>&1 || { grep -v "bootstrap class path" $OUT/javac.log; echo BUILD_FAILED; exit 1; }

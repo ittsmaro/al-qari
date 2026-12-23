@@ -24,6 +24,7 @@ public class Prefs {
     public float indexScale = 1f;      // multiplier on index type sizes
     public boolean autoResume = true;
     public int sort = 0;               // library order: recent, title, progress
+    public int palette = 0;            // which colour set the whole app wears
     public float textSize = 18f;       // sp, for reflowable books
     public int margin = 20;            // dp on every side, for reflowable books
     public float lineSpacing = 1.55f;  // line height multiplier, for reflowable books
@@ -59,6 +60,7 @@ public class Prefs {
         p.indexScale = s.getFloat("index_scale", 1f);
         p.autoResume = s.getBoolean("auto_resume", true);
         p.sort = s.getInt("sort", 0);
+        p.palette = s.getInt("palette", 0);
         p.textSize = s.getFloat("text_size", 18f);
         p.margin = s.getInt("margin", 20);
         p.lineSpacing = s.getFloat("line_spacing", 1.55f);
@@ -77,6 +79,7 @@ public class Prefs {
         e.putFloat("index_scale", indexScale);
         e.putBoolean("auto_resume", autoResume);
         e.putInt("sort", sort);
+        e.putInt("palette", palette);
         e.putFloat("text_size", textSize);
         e.putInt("margin", margin);
         e.putFloat("line_spacing", lineSpacing);

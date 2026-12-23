@@ -29,7 +29,7 @@ public class BookmarksActivity extends Activity {
         super.onCreate(b);
         prefs = Prefs.get(this);
         appliedDark = prefs.isDark(this);
-        Ui.init(this, appliedDark);
+        Ui.init(this, appliedDark, prefs.palette);
         setContentView(build());
         Ui.applySystemBars(this);
         fill();

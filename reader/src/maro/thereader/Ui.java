@@ -14,6 +14,46 @@ import android.widget.TextView;
 /** Design tokens, typefaces and small widget builders shared by every screen. */
 public final class Ui {
 
+    // ---- palettes -------------------------------------------------------------
+    //
+    // Six quiet sets, each one a full light and a full dark scheme, so the whole app can
+    // change its skin without a single screen knowing about colours. Order per set:
+    // surface, surface2, surface3, ink, ink2, primary, pcontain, onPcontain, outline.
+
+    public static final int P_SAND = 0, P_SAGE = 1, P_SLATE = 2, P_CLAY = 3, P_VIOLET = 4, P_STONE = 5;
+
+    public static final int[][] PALETTES = {
+            // sand: warm paper with a deep green
+            {0xFFF4EFE5, 0xFFFBF7F0, 0xFFFFFFFF, 0xFF1E1B16, 0xFF6C655A, 0xFF2F5D4B, 0xFFDCE8DF, 0xFF1B3A2C, 0xFFDCD2C2},
+            {0xFF131511, 0xFF1C1F19, 0xFF232720, 0xFFEDE9DF, 0xFFA9A395, 0xFF9BD3B4, 0xFF2A3E33, 0xFFCFE9DA, 0xFF3A3D34},
+            // sage: a cooler green on pale linen
+            {0xFFF1F3EE, 0xFFF8FAF6, 0xFFFFFFFF, 0xFF1B211C, 0xFF5F6A61, 0xFF3C6B52, 0xFFD9E6DC, 0xFF17362A, 0xFFD4DCD4},
+            {0xFF111512, 0xFF1A201B, 0xFF222A23, 0xFFE9EDE7, 0xFFA2ADA5, 0xFF8FCFB0, 0xFF27382D, 0xFFCDE8D8, 0xFF343D35},
+            // slate: blue grey, the quietest of them
+            {0xFFEEF1F5, 0xFFF7F9FC, 0xFFFFFFFF, 0xFF161B22, 0xFF5B6674, 0xFF2E4A66, 0xFFD9E3EE, 0xFF14304A, 0xFFCCD6E2},
+            {0xFF0F1319, 0xFF171C23, 0xFF1F262F, 0xFFE7EBF0, 0xFF9FA9B5, 0xFF8FB6D9, 0xFF26333F, 0xFFCFE2F5, 0xFF303A45},
+            // clay: terracotta, warm without shouting
+            {0xFFF5EFEA, 0xFFFBF6F1, 0xFFFFFFFF, 0xFF221B17, 0xFF6E6058, 0xFF7A4A3A, 0xFFEADAD1, 0xFF3E231B, 0xFFDED0C6},
+            {0xFF15110F, 0xFF1D1815, 0xFF25201C, 0xFFEDE7E1, 0xFFABA098, 0xFFD9A48C, 0xFF3A2A23, 0xFFF2D8CB, 0xFF3C332D},
+            // violet: deep plum ink on a cool page
+            {0xFFF2EFF6, 0xFFF9F7FC, 0xFFFFFFFF, 0xFF1C1826, 0xFF645D73, 0xFF4A3F6B, 0xFFE1DAEC, 0xFF2B2440, 0xFFD6CFE2},
+            {0xFF12101A, 0xFF1A1724, 0xFF221E2D, 0xFFE9E6F0, 0xFFA29BAF, 0xFFB4A6D9, 0xFF2C2740, 0xFFE0D8F5, 0xFF37314A},
+            // stone: charcoal and a little brass
+            {0xFFF3F1EC, 0xFFFAF8F4, 0xFFFFFFFF, 0xFF1D1B17, 0xFF6A655C, 0xFF4A4238, 0xFFE6E0D4, 0xFF2A2419, 0xFFDAD3C6},
+            {0xFF131210, 0xFF1B1917, 0xFF23211D, 0xFFECE8E0, 0xFFA9A296, 0xFFC9B27A, 0xFF332D24, 0xFFF0E4C6, 0xFF3A362E}
+    };
+
+    public static String paletteName(int p) {
+        switch (p) {
+            case P_SAGE: return "أخضر هادئ";
+            case P_SLATE: return "أزرق رمادي";
+            case P_CLAY: return "طيني";
+            case P_VIOLET: return "بنفسجي";
+            case P_STONE: return "حجري";
+            default: return "رملي";
+        }
+    }
+
     // ---- light ----
     public static final int L_SURFACE   = 0xFFF4EFE5;
     public static final int L_SURFACE2  = 0xFFFBF7F0;
@@ -49,17 +89,26 @@ public final class Ui {
     private static Typeface reg, med, semi, bold;
     private static float density;
 
+    public static int palette = P_SAND;
+
     public static void init(Context c, boolean isDark) {
+        init(c, isDark, palette);
+    }
+
+    public static void init(Context c, boolean isDark, int which) {
         dark = isDark;
-        if (isDark) {
-            surface = D_SURFACE; surface2 = D_SURFACE2; surface3 = D_SURFACE3;
-            ink = D_INK; ink2 = D_INK2; primary = D_PRIMARY; pcontain = D_PCONTAIN;
-            onPcontain = 0xFFCFE9DA; outline = D_OUTLINE; shadow = D_SHADOW;
-        } else {
-            surface = L_SURFACE; surface2 = L_SURFACE2; surface3 = L_SURFACE3;
-            ink = L_INK; ink2 = L_INK2; primary = L_PRIMARY; pcontain = L_PCONTAIN;
-            onPcontain = 0xFF1B3A2C; outline = L_OUTLINE; shadow = L_SHADOW;
-        }
+        palette = Math.max(0, Math.min(PALETTES.length / 2 - 1, which));
+        int[] set = PALETTES[palette * 2 + (isDark ? 1 : 0)];
+        surface = set[0];
+        surface2 = set[1];
+        surface3 = set[2];
+        ink = set[3];
+        ink2 = set[4];
+        primary = set[5];
+        pcontain = set[6];
+        onPcontain = set[7];
+        outline = set[8];
+        shadow = isDark ? D_SHADOW : L_SHADOW;
         density = c.getResources().getDisplayMetrics().density;
         if (reg == null) {
             try {

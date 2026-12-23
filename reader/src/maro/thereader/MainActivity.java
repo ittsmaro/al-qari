@@ -69,9 +69,15 @@ public class MainActivity extends Activity
     private long firstPageMs = -1;
     private boolean appliedDark;
     private int appliedPaper;
+    private int appliedPalette;
     private float appliedSize;
     private int appliedMargin;
-    private int layoutW, layoutH;
+    /** The geometry the text was last paginated for. Pagination never follows the view's
+     *  measured size: system bars, insets and the chrome come and go, and a reader must not
+     *  re-flow because of them. */
+    private int pagW, pagH;
+    private float pagSize;
+    private int pagMargin;
     private boolean textStarted;
 
     // ---- PDF ----
@@ -119,9 +125,10 @@ public class MainActivity extends Activity
         prefs = Prefs.get(this);
         appliedDark = prefs.isDark(this);
         appliedPaper = prefs.paper;
+        appliedPalette = prefs.palette;
         appliedSize = prefs.textSize;
         appliedMargin = prefs.margin;
-        Ui.init(this, appliedDark);
+        Ui.init(this, appliedDark, prefs.palette);
         sizes.put(0, new float[]{DEFAULT_W, DEFAULT_H});
 
         if (prefs.keepOn) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -156,9 +163,8 @@ public class MainActivity extends Activity
     @Override protected void onResume() {
         super.onResume();
         if (book == null) return;
-        if (appliedDark != prefs.isDark(this)) { recreate(); return; }
-        Ui.init(this, appliedDark);
-        Ui.applySystemBars(this);
+        if (appliedDark != prefs.isDark(this) || appliedPalette != prefs.palette) { recreate(); return; }
+        Ui.init(this, appliedDark, prefs.palette);
         applyBrightness();
         if (prefs.keepOn) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -245,26 +251,25 @@ public class MainActivity extends Activity
         textView.setSession(session);
         stage("جارٍ فتح الكتاب…");
         // the first layout decides how wide a line is, so pagination waits for it
-        textView.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
-            public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int orb, int ob) {
-                if (destroyed) return;
-                int w = r - l, h = b - t;
-                if (w <= 0 || h <= 0) return;
-                if (w == layoutW && h == layoutH) return;
-                layoutW = w;
-                layoutH = h;
-                reflow();
-            }
-        });
+        reflow();
     }
 
-    /** Lays the text out again at the current size, margins and screen. */
+    /** Lays the text out again, but only when the page geometry or the type really changed.
+     *  The screen's size is the display's size, so showing or hiding the system bars can
+     *  never trigger a re-flow. */
     private void reflow() {
-        if (session == null || layoutW <= 0 || layoutH <= 0) return;
+        if (session == null) return;
+        DisplayMetrics dm = getResources().getDisplayMetrics();
         int m = Ui.dp(this, prefs.margin);
-        int w = Math.max(80, layoutW - 2 * m);
-        int h = Math.max(80, layoutH - 2 * m);
-        if (!textStarted) {
+        int w = Math.max(120, dm.widthPixels - 2 * m);
+        int h = Math.max(120, dm.heightPixels - 2 * m);
+        boolean first = !textStarted;
+        if (!first && w == pagW && h == pagH && prefs.textSize == pagSize && m == pagMargin) return;
+        pagW = w;
+        pagH = h;
+        pagSize = prefs.textSize;
+        pagMargin = m;
+        if (first) {
             textStarted = true;
             session.geometry(w, h, prefs.textSize, m, prefs.lineSpacing);
             session.start(this);
