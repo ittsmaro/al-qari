@@ -181,6 +181,20 @@ def pick_file(name):
     return False
 
 
+def tap_title(title, tries=10):
+    """Finds a book in the library: back to the top of the list, then down after it."""
+    for _ in range(2):
+        swipe(540, 700, 540, 1400)
+    for i in range(tries):
+        at = find(contains=title)
+        if at:
+            tap(*at)
+            return True
+        swipe(540, 1400, 540, 700)
+        time.sleep(0.6)
+    return False
+
+
 def swipe(x1, y1, x2, y2, ms=250):
     adb("shell input swipe %d %d %d %d %d" % (x1, y1, x2, y2, ms))
     time.sleep(0.6)
@@ -308,7 +322,7 @@ def main():
 
     # ---- read each book: open, turn pages, prove the page changed ----
     for name, _, title in BOOKS_ON_DEVICE:
-        if not tap_text(title, tries=8, contains=True):
+        if not tap_title(title):
             record("open-" + name, False, "no card titled " + title)
             continue
         time.sleep(3)
@@ -320,7 +334,9 @@ def main():
         record("open-" + name, here and label is not None and not crash,
                "" if here and label is not None and not crash else ((crash or "") + " reader=%s" % (label,)))
 
-        if label is not None:
+        if label is not None and label[1] <= 1:
+            record("turn-" + name, True, "the whole book is one page")
+        elif label is not None:
             start = label[0]
             moved = False
             for attempt in range(6):
@@ -367,9 +383,14 @@ def main():
             record("toc-" + name, False, "no contents button")
 
         # search inside the book
-        tap(540, 960)
-        time.sleep(1)
-        if tap_desc("البحث في الكتاب"):
+        found_search = False
+        for _ in range(3):
+            tap(540, 960)
+            time.sleep(1.5)
+            if tap_desc("البحث في الكتاب", tries=3):
+                found_search = True
+                break
+        if found_search:
             adb("shell input text 'the'")
             time.sleep(2)
             shot("07-search-" + name.rsplit(".", 1)[0])
