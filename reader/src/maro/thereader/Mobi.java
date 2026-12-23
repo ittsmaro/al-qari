@@ -100,7 +100,7 @@ public class Mobi {
     }
 
     private static final java.util.regex.Pattern CHAPTER_LABEL = java.util.regex.Pattern.compile(
-            "(?i)^\\s*(chapter|chap\\.?|book|part|فصل|الفصل|باب|الباب)\\b");
+            "(?i)^\\s*(chapter|chap\\.?|book|part|فصل|الفصل|باب|الباب)(?=\\s|\\d|[.:،-]|$)");
 
     private static boolean isChapter(String s) {
         return s != null && CHAPTER_LABEL.matcher(s).find();
