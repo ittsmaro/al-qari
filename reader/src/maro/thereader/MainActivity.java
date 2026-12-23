@@ -532,7 +532,9 @@ public class MainActivity extends Activity
                 for (TextBook.Toc t : session.book.toc) {
                     TocPanel.Row r = new TocPanel.Row();
                     r.title = t.title;
-                    r.page = t.page;
+                    // ask the session where the chapter really starts: the number kept on the
+                    // entry is only as fresh as the last full pagination
+                    r.page = session != null ? session.pageOfChapter(t.chapter) : t.page;
                     r.level = t.level;
                     rows.add(r);
                 }
