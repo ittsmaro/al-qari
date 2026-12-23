@@ -65,10 +65,11 @@ public class Mobi {
         List<String> parts = split(text);
         for (int i = 0; i < parts.size(); i++) {
             String chunk = tidy(parts.get(i));
-            String name = heading(chunk);
+            String name = heading(chunk, i + 1, Text.looksRtl(chunk));
             CharSequence sp = tidyLines(Epub.convert(chunk, null));
             if (sp == null || sp.toString().trim().length() == 0) continue;
-            int index = TextBook.addChapter(b, name, "", sp);
+            int index = b.chapters.size();
+            TextBook.addChapter(b, name, "", sp);
             if (name.length() > 0) {
                 TextBook.Toc t = new TextBook.Toc();
                 t.title = name;
@@ -261,7 +262,7 @@ public class Mobi {
     }
 
     /** The first heading in a chapter, as plain text. */
-    private static String heading(String chunk) {
+    private static String heading(String chunk, int ordinal, boolean rtl) {
         String low = chunk.toLowerCase(Locale.ROOT);
         for (String tag : new String[]{"h1", "h2", "h3", "h4"}) {
             int at = low.indexOf("<" + tag);
@@ -272,7 +273,8 @@ public class Mobi {
             if (end < 0 || end - gt > 600) continue;
             String inner = chunk.substring(gt + 1, end).replaceAll("<[^>]*>", " ");
             inner = unescape(inner).replaceAll("\\s+", " ").trim();
-            if (inner.length() > 0) return inner.length() > 90 ? inner.substring(0, 90) : inner;
+            inner = cleanLabel(inner);
+            if (isLabel(inner)) return inner;
         }
         // A MOBI often opens a chapter with a short bold line instead of a heading tag.
         int p = low.indexOf("<p");
@@ -282,10 +284,12 @@ public class Mobi {
             if (gt > 0 && end > gt && end - gt < 400) {
                 String inner = unescape(chunk.substring(gt + 1, end).replaceAll("<[^>]*>", " "))
                         .replaceAll("\\s+", " ").trim();
-                if (inner.length() > 0 && inner.length() <= 60) return inner;
+                inner = inner.replaceAll("^[\\p{Punct}\\s،؛؟…«»]+", "");
+                // a heading is a label, not a sentence from the text
+                if (isLabel(inner)) return inner;
             }
         }
-        return "";
+        return (rtl ? "الفصل " : "Chapter ") + ordinal;
     }
 
     /** Drops the paragraphs that hold nothing but a full stop left behind by a removed link. */
@@ -308,6 +312,16 @@ public class Mobi {
             }
         }
         return b;
+    }
+
+    /** A heading is a short label: no sentence, no punctuation at either end. */
+    private static boolean isLabel(String s) {
+        return s.length() > 0 && s.length() <= 45 && s.indexOf(". ") < 0 && !s.endsWith(".");
+    }
+
+    private static String cleanLabel(String s) {
+        String t = s.replaceAll("^[\\p{Punct}\\s،؛؟…«»]+", "").replaceAll("[\\p{Punct}\\s،؛؟…«»]+$", "");
+        return t.replaceAll("\\s+", " ").trim();
     }
 
     private static String unescape(String s) {

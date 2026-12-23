@@ -237,6 +237,28 @@ def imports_ok():
     return out.count("import ok:")
 
 
+def toc_quality():
+    """Reads the contents sheet: labels must be labels, and pages must differ."""
+    texts = []
+    root = dump()
+    if root is not None:
+        for n in root.iter("node"):
+            t = (n.get("text") or "").strip()
+            if t:
+                texts.append(t)
+    titles = [t for t in texts if len(t) > 3 and not t.replace(" ", "").isdigit()]
+    pages = [t for t in texts if t.replace(" ", "").isdigit()]
+    bad_dot = [t for t in titles if t[0] in ".,;:·،"]
+    too_long = [t for t in titles if len(t) > 45]
+    distinct = len(set(pages))
+    ok = not bad_dot and not too_long and distinct > 1
+    note = "titles=%d pages=%d distinct=%d%s%s" % (
+        len(titles), len(pages), distinct,
+        (" dotted=" + str(bad_dot[:2])) if bad_dot else "",
+        (" long=" + str(too_long[:2])) if too_long else "")
+    return ok, note
+
+
 def crash_so_far(tag):
     out = sh("adb logcat -d -v brief").stdout
     bad = [l for l in out.splitlines()
@@ -393,6 +415,10 @@ def main():
                     if len(t) > 2:
                         entries += 1
             record("toc-" + name, entries > 3, "%d text nodes" % entries)
+            if name == "pride.mobi":
+                ok, note = toc_quality()
+                shot("06-toc-quality")
+                record("toc-quality-pride.mobi", ok, note)
             adb("shell input keyevent KEYCODE_BACK")
             time.sleep(1)
         else:

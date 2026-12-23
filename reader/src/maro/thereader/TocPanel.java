@@ -19,6 +19,7 @@ public class TocPanel {
     public static class Row {
         public String title = "";
         public int page = 0;      // 0-based
+        public boolean pageKnown = true;
         public int level = 0;
     }
 
@@ -101,7 +102,7 @@ public class TocPanel {
             title.setPadding(0, 0, Ui.dp(a, 16), 0);
             row.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-            TextView pg = Ui.text(a, String.valueOf(r.page + 1), Ui.T1,
+            TextView pg = Ui.text(a, r.pageKnown ? String.valueOf(r.page + 1) : "", Ui.T1,
                     current ? Ui.primary : Ui.ink2, current ? Ui.semibold() : Ui.regular());
             pg.setTextDirection(View.TEXT_DIRECTION_LTR);
             pg.setGravity(Gravity.CENTER);

@@ -534,7 +534,9 @@ public class MainActivity extends Activity
                     r.title = t.title;
                     // ask the session where the chapter really starts: the number kept on the
                     // entry is only as fresh as the last full pagination
-                    r.page = session != null ? session.pageOfChapter(t.chapter) : t.page;
+                    int pg = session != null ? session.pageOfChapterIfKnown(t.chapter) : -1;
+                    r.pageKnown = pg >= 0;
+                    r.page = pg >= 0 ? pg : t.page;
                     r.level = t.level;
                     rows.add(r);
                 }

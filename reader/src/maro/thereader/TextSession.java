@@ -259,6 +259,13 @@ public class TextSession {
 
     public int pageOfChapter(int chapter) { return page == null ? 0 : page.firstPageOf(chapter); }
 
+    /** The page a chapter starts on, or -1 while that part of the book has not been laid out. */
+    public int pageOfChapterIfKnown(int chapter) {
+        if (page == null || chapter < 0 || chapter >= page.chapterFirstPage.length) return -1;
+        if (chapter > 0 && page.chapterFirstPage[chapter] <= 0) return -1;
+        return page.firstPageOf(chapter);
+    }
+
     public int firstLine(int pageIdx) { return page == null ? 0 : page.firstLine(pageIdx); }
 
     public int endLine(int pageIdx, int lineCount) {
