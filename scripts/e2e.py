@@ -183,6 +183,7 @@ def main():
     record("install", True)
 
     adb("shell mkdir -p " + DEV_DIR, check=False)
+    print("device folder:", adb("shell ls -l " + DEV_DIR).stdout.strip()[:300])
     for name, _ in BOOKS_ON_DEVICE:
         adb("push %s %s/%s" % (os.path.join(BOOKS, name), DEV_DIR, name), check=False)
     record("push-books", True, "%d files" % len(BOOKS_ON_DEVICE))
@@ -198,9 +199,13 @@ def main():
     # ---- import every format through the file intent, as a file manager would ----
     for name, mime in BOOKS_ON_DEVICE:
         title = name.rsplit(".", 1)[0]
-        adb("shell am start -a android.intent.action.VIEW -d file://%s/%s -t %s -n %s/.LibraryActivity"
-            % (DEV_DIR, name, mime, PKG))
-        time.sleep(4)
+        started = adb("shell am start -a android.intent.action.VIEW -d file://%s/%s -t %s -n %s/.LibraryActivity"
+                      % (DEV_DIR, name, mime, PKG))
+        print("   am start:", (started.stdout or "").strip()[:120], (started.stderr or "").strip()[:120])
+        for _ in range(15):
+            if find(contains=title) is not None:
+                break
+            time.sleep(1)
         where = front()
         here = PKG in where
         found = find(contains=title) is not None
@@ -319,6 +324,8 @@ def main():
     shot("10-final-library")
 
     out = sh("adb logcat -d -v threadtime").stdout
+    with open(os.path.join(LOGS, "qari-log.txt"), "w") as f:
+        f.write(sh("adb logcat -d | grep Qari").stdout)
     with open(os.path.join(LOGS, "logcat.txt"), "w") as f:
         f.write(out)
     crash = crash_so_far("final")

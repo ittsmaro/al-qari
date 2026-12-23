@@ -63,6 +63,7 @@ public class LibraryActivity extends Activity {
     }
 
     private void opened(Intent it) {
+        android.util.Log.i("Qari", "opened: " + (it == null ? "null" : it.getAction() + " " + it.getData()));
         if (it == null || !Intent.ACTION_VIEW.equals(it.getAction())) return;
         final Uri uri = it.getData();
         if (uri == null) return;
@@ -75,6 +76,7 @@ public class LibraryActivity extends Activity {
                 }
             }
             public void fail(String message) {
+                android.util.Log.i("Qari", "import failed: " + message);
                 if (!isDestroyed()) Snack.show(root, message, null, null, 40);
             }
         });
