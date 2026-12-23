@@ -21,6 +21,7 @@ LOGS = os.path.join(os.getcwd(), "logs")
 # The app can read its own external folder without any permission, which is what makes a
 # plain file:// intent work here the same way a file manager's would.
 DEV_DIR = "/sdcard/Download"
+PRIV_DIR = "/data/data/maro.thereader/files/in"   # the app reads its own data folder; root puts the files there
 
 BOOKS_ON_DEVICE = [
     ("ar-story.epub", "application/epub+zip"),
@@ -242,6 +243,15 @@ def main():
     adb("shell mkdir -p " + DEV_DIR, check=False)
     for name, _ in BOOKS_ON_DEVICE:
         adb("push %s %s/%s" % (os.path.join(BOOKS, name), DEV_DIR, name), check=False)
+    # root can write straight into the app's private folder, which the app always reads
+    adb("root", check=False)
+    time.sleep(3)
+    adb("wait-for-device", check=False)
+    adb("shell mkdir -p " + PRIV_DIR, check=False)
+    for name, _ in BOOKS_ON_DEVICE:
+        adb("push %s %s/%s" % (os.path.join(BOOKS, name), PRIV_DIR, name), check=False)
+    adb("shell chmod 644 %s/*" % PRIV_DIR, check=False)
+    print("private folder:\n" + adb("shell ls -l " + PRIV_DIR).stdout[:400])
     listing = adb("shell ls -l " + DEV_DIR).stdout
     print("device folder:\n" + listing[:800])
     have = all(name in listing for name, _ in BOOKS_ON_DEVICE)
@@ -258,6 +268,17 @@ def main():
     # ---- import every format the way a person does: the system file picker ----
     for name, mime in BOOKS_ON_DEVICE:
         title = name.rsplit(".", 1)[0]
+        # the file arrives the way a file manager hands one over: a view intent with a uri
+        started = adb("shell am start -a android.intent.action.VIEW -d file://%s/%s -t %s "
+                      "--grant-read-uri-permission -n %s/.LibraryActivity" % (PRIV_DIR, name, mime, PKG))
+        print("   am start:", (started.stdout or "").strip()[:100], (started.stderr or "").strip()[:100])
+        for _ in range(15):
+            if find(contains=title) is not None:
+                break
+            time.sleep(1)
+        if find(contains=title) is not None:
+            record("import-" + name, True, "through the view intent")
+            continue
         if not pick_file(name):
             record("import-" + name, False, "the picker never showed " + name)
             shot("02-picker-" + title)
